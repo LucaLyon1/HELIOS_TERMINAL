@@ -1,0 +1,131 @@
+
+---
+
+### 5. Updated `docs/ROADMAP.md`
+
+```markdown
+# Iterative Quick-Win Roadmap (Electron Desktop Edition)
+
+Work strictly phase by phase. Do NOT start Phase N+1 until every **Definition of Done (DoD)** check in Phase N passes locally.
+
+---
+
+## Phase 0: Electron + Python Sidecar Bootstrap (Quick Win #0)
+**Goal:** A launchable Electron desktop window that automatically starts, verifies, and cleanly shuts down the Python FastAPI + DuckDB backend.
+
+### Starter Repos & Drop-In Tools
+- **Desktop Shell:** Scaffold `apps/desktop` from [`daltonmenezes/electron-app`](https://github.com/daltonmenezes/electron-app) (`npx degit daltonmenezes/electron-app/template apps/desktop`) — gives `electron-vite`, React 19, TS 5, Tailwind 4, `shadcn/ui`, `contextBridge`, and `electron-builder` out of the box.
+- **Process Tree Cleanup:** Install `tree-kill` in `apps/desktop` + Windows `taskkill /PID <pid> /T /F` fallback (pattern from [`directelectron/de-shell`](https://github.com/directelectron/de-shell) and `WeAgentChat`).
+- **MCP Bridge:** Add `fastapi-mcp` ([`tadata-org/fastapi_mcp`](https://github.com/tadata-org/fastapi_mcp)) to `apps/api/pyproject.toml` so every FastAPI route can be auto-exposed over MCP in 3 lines (`FastApiMCP(app).mount_http()`).
+
+### Tasks
+1. Initialize repo structure (`apps/desktop`, `apps/api`, `data/`, `.env.example`, root `package.json`).
+2. Set up `apps/api` with `uv`, FastAPI, Pydantic v2, DuckDB, `fastapi-mcp`, and `GET /health`.
+3. Set up `apps/desktop` from the `daltonmenezes/electron-app` template (verify `contextIsolation: true`, `nodeIntegration: false`).
+4. Implement `src/main/pythonManager.ts`:
+   - Find a free local port (prefer `8000` in dev, fallback to ephemeral free port).
+   - Spawn `uv run uvicorn app.main:app --host 127.0.0.1 --port <port>` (`windowsHide: true`, bypass if `SKIP_PYTHON_SPAWN=1`).
+   - Poll `/health` with timeout/retry and expose `getBackendUrl()` via Preload IPC.
+   - Cleanly kill Python child process tree (`tree-kill` / `taskkill /T /F` / `SIGTERM`→`SIGKILL`) on Electron `will-quit` / `SIGINT` / `SIGTERM`.
+5. Render an initial Electron window showing Fixed Zone A (placeholder pulse bar), Fixed Zone B (chat rail), and Python connection status badge.
+
+### Definition of Done
+- `npm run dev` opens the Electron desktop window automatically.
+- Python FastAPI starts automatically, `/health` returns `200 OK` with DuckDB verified, and the Electron status badge turns green (`Connected :8000`).
+- Closing the Electron window terminates the Python `uvicorn` process tree (verified via `ps` / Task Manager — zero leftover Python processes).
+
+---
+
+## Phase 1: Macro Terminal MVP + Smart Generative UI (Quick Win #1 — First Viable App!)
+**Goal:** A genuinely useful **US + Eurozone/France Macro Desktop Terminal** driven by free data (`DBnomics` + `FRED` + `yfinance`) and `json-render` Generative UI.
+
+### Starter Repos & Drop-In Tools
+- **Data Providers & Reference Patterns:**
+  - `dbnomics` + [`mortada/fredapi`](https://github.com/mortada/fredapi) + `yfinance`.
+  - Inspect [`openbq-org/OpenBB`](https://github.com/openbq-org/OpenBB) (`openbb-ecb`, `openbb-fred`, `openbb-yfinance` providers) and [`CohenD/fin-data-mcp`](https://github.com/CohenD/fin-data-mcp) / [`mcpwright/fred-mcp`](https://github.com/mcpwright/fred-mcp) for clean normalization, rate-limit, and ALFRED vintage patterns.
+- **UI & Charts:** `@json-render/core`, `@json-render/react`, `@json-render/shadcn` ([`vercel-labs/json-render`](https://github.com/vercel-labs/json-render)), [`ukorvl/lightweight-charts-react-components`](https://github.com/ukorvl/lightweight-charts-react-components), `@tanstack/react-table`.
+- **System One Router:** [`receptron/laya`](https://github.com/receptron/laya) (`@receptron/laya`) with `ensureBundle()` check + `llm-fallback`.
+
+### Backend Tasks (`apps/api`)
+1. Run `scripts/verify_series.py` against `docs/MACRO_SERIES.md` to confirm live `DBnomics`, `yfinance`, and (if key present) `FRED` series IDs.
+2. Implement **Macro Providers** with DuckDB TTL caching (6h default for daily/monthly series):
+   - **DBnomics (`dbnomics`):** ECB Deposit Rate, Eurozone HICP Headline & Core, Euro AAA Yield Curve tenors, France/Germany HICP, Unemployment, Eurozone GDP, France OAT 10Y.
+   - **FRED (`fredapi`, graceful fallback via DBnomics `FRED/...` mirror if no key):** Fed Funds, US CPI/Core PCE, US 10Y/2Y, `T10Y2Y`, High Yield OAS, US Unemployment, Real GDP.
+   - **Market Benchmarks (`yfinance`):** `^GSPC`, `^STOXX50E`, `^FCHI`, `EURUSD=X`, `GC=F`, `BZ=F`.
+3. Implement **Deterministic Macro Calculations** in Python:
+   - YoY %, MoM %, 3M/6M annualized momentum, 5Y/10Y z-score, US–EU rate/yield spread in bps, Yield Curve snapshots (today vs 1Y ago), and quadrant macro regime signal.
+   - Register outputs as `DataArtifact`s served via `GET /api/artifacts/{artifact_id}` and exposed via `fastapi-mcp`.
+
+### Electron Main & Renderer Tasks (`apps/desktop`)
+1. Install `@json-render/core`, `@json-render/react`, `@json-render/shadcn`, `lightweight-charts`, `lightweight-charts-react-components`, `@tanstack/react-table`.
+2. Build the 8 Phase 1 Catalog Components in `src/renderer/src/catalog/` wrapped in `<JSONUIProvider>`.
+3. Wire Fixed Zone A (live Top Macro Pulse Bar from `/api/macro/pulse`) and Fixed Zone B (Left Chat Rail talking to Main Process via Preload IPC).
+4. Implement Main Process `orchestrator.ts` (System 2 LLM calling Python macro endpoints) + `decisionRouter.ts` (`llm-fallback`, `hosted-jev`, and optional `local-laya` via `@receptron/laya`).
+5. Implement per-widget `📌 Pin` and `✕ Close` controls + local SQLite workspace save/load.
+
+### Definition of Done (Phase 1 Viability Test)
+- Launching the Electron app loads live US + Eurozone pulse metrics in `<1s` (from DuckDB cache after first run).
+- Asking *"Compare US vs Eurozone inflation, central bank rates, and yield curves right now"* streams status updates over IPC, fetches deterministic Python data, and **dynamically renders** `KpiStatCard`s + `TimeSeriesChartCard` + `YieldCurveCard` + `AnalystNoteCard` cleanly inside the Electron window.
+- Pinning one chart and asking *"How do France and Germany compare on inflation and unemployment?"* preserves the pinned chart and patches in new relevant cards (`DataTableCard` / `TimeSeriesChartCard`).
+- Every metric shown traces back to an exact FRED/DBnomics/yfinance series ID.
+
+---
+
+## Phase 2: Fundamental Company & Filings Module (Quick Win #2)
+**Goal:** Drill from macro regimes down into individual companies, financial statements, and valuation checks.
+
+### Starter Repos & Drop-In Tools
+- **SEC Filings & XBRL:** [`dgunning/edgartools`](https://github.com/dgunning/edgartools) — install its built-in AI skill (`from edgar.ai import install_skill; install_skill()`) before coding so the agent writes idiomatic XBRL/Form-4 extraction code.
+- **Reference Implementation:** [`stefanoamorelli/sec-edgar-mcp`](https://github.com/stefanoamorelli/sec-edgar-mcp) for XBRL concept discovery and multi-period statement comparison patterns.
+
+### Tasks
+1. Add `apps/api/app/modules/equity/`:
+   - US companies: `edgartools` (10-K/10-Q, XBRL normalized Income Statement, Balance Sheet, Cash Flow, Insider Form 4).
+   - Non-US/EU tickers (e.g., CAC 40 / Eurostoxx): `yfinance` statements + optional `FMP`/`EODHD` free-tier adapter with explicit data-completeness badges.
+2. Deterministic Python valuation & health math: ROIC, FCF Margin, Net Debt/EBITDA, Interest Coverage, 3Y/5Y CAGRs, interactive DCF sensitivity grid (varying WACC & terminal growth).
+3. Extend `UI_CATALOG.md` & `src/renderer/src/catalog/`: `FinancialStatementTable`, `DCFMatrixCard` (sliders call Python recompute endpoint), `CompanyHealthScorecard`.
+
+### Definition of Done
+- Asking *"Analyze MSFT or AAPL's 5Y FCF, leverage, and run a DCF sensitivity matrix"* renders XBRL-backed tables and interactive valuation sensitivity inside Electron with zero LLM math.
+
+---
+
+## Phase 3: Technical Configurations & Portfolio Strategy Lab (Quick Win #3)
+**Goal:** Evaluate technical setups and backtest/optimize multi-asset portfolios (including local CSV/broker imports).
+
+### Starter Repos & Drop-In Tools
+- **Indicators:** `TA-Lib` (PyPI `TA-Lib >= 0.8.3` ships statically linked binary wheels—zero C compiler setup) or `pandas-ta`.
+- **Portfolio Optimization & Backtesting:** [`PyPortfolio/PyPortfolioOpt`](https://github.com/PyPortfolio/PyPortfolioOpt) (Black-Litterman, HRP), [`skfolio/skfolio`](https://github.com/skfolio/skfolio) (scikit-learn compatible CV & stress testing), [`dcajasn/Riskfolio-Lib`](https://github.com/dcajasn/Riskfolio-Lib), [`polakowo/vectorbt`](https://github.com/polakowo/vectorbt), and [`ranaroussi/quantstats`](https://github.com/ranaroussi/quantstats) (drop-in Sharpe, Sortino, Max Drawdown, Calmar metrics).
+- **Frontend Chart Overlays:** [`deepentropy/lightweight-charts-indicators`](https://github.com/deepentropy/lightweight-charts-indicators) (optional indicator overlays for `lightweight-charts` v5).
+
+### Tasks
+1. Add `apps/api/app/modules/quant/`:
+   - Technical engine (`TA-Lib` / `pandas-ta`): SMA/EMA stacks, RSI, MACD, ATR, Bollinger Bands, drawdown from ATH.
+   - Portfolio engine (`PyPortfolioOpt` / `skfolio` / `vectorbt` + `quantstats`): Portfolio CSV/JSON import, EUR/USD FX-aware returns, correlation matrix, Max-Sharpe / Risk Parity / HRP optimization, equity curve, Max Drawdown, Sharpe/Sortino, plus **explicit survivorship & look-ahead bias warnings**.
+2. Extend catalog: `CandlestickTechnicalCard` (`lightweight-charts-react-components`), `CorrelationHeatmapCard`, `PortfolioBacktestCard`.
+
+### Definition of Done
+- Importing a sample portfolio (e.g., 60% S&P/World, 20% Euro Stoxx, 10% Gold, 10% Bonds) and asking *"Backtest this vs Risk Parity over 10 years"* renders accurate equity/drawdown curves and risk metrics.
+
+---
+
+## Phase 4: News, Earnings RAG, Thesis Journal & Optional Installer (Quick Win #4)
+**Goal:** Qualitative document intelligence, persistent investment journaling, and optional standalone desktop packaging.
+
+### Starter Repos & Drop-In Tools
+- **Document Parsing:** [`docling-project/docling`](https://github.com/docling-project/docling) (use `docling` or `docling-slim`, plus its `.agents/skills/docling` skill and official **Docling + Qdrant + FastEmbed hybrid search recipe**).
+- **Local Vector DB (No Docker):** `qdrant-client` in embedded local persistence mode (`QdrantClient(path="data/qdrant")`) paired with `fastembed` (dense + BM25 sparse hybrid RRF search; reference: [`facelessllama/rag-knowledge-system`](https://github.com/facelessllama/rag-knowledge-system) for lightweight direct `qdrant-client` without LangChain bloat).
+- **News & Feeds:** `feedparser` + `trafilatura` / `Newspaper4k` (architecture reference: [`steven-yn/finance-news-module`](https://github.com/steven-yn/finance-news-module)).
+- **Packaging:** `electron-builder` (already wired in `daltonmenezes/electron-app`).
+
+### Tasks
+1. Add `apps/api/app/modules/rag/`:
+   - `docling` PDF ingestion (via Electron native file-picker dialog!) for annual reports, central bank speeches, and investor decks.
+   - Local embedded `qdrant-client` + `fastembed` hybrid search storing `doc_id`, `page`, `section`, `date` for strict inline citations.
+   - Free ECB/Fed/market RSS aggregator (`feedparser` + `trafilatura`).
+2. Add **Thesis Journal** (SQLite): Save any workspace snapshot (pinned `json-render` spec + `DataArtifact` IDs + entry price + invalidation criteria) as a timestamped Investment Memo.
+3. Extend catalog: `FilingCitationCard`, `NewsDigestCard`.
+4. *(Optional)* Configure `electron-builder` for `.dmg` / `.exe` / `.AppImage` desktop shortcuts.
+
+### Definition of Done
+- Drag/select an ECB speech or annual report PDF in Electron, ask a qualitative question, receive cited answers beside live charts, and save the full snapshot as a Thesis Memo.

@@ -1,0 +1,14 @@
+{
+  "name": "research-terminal",
+  "private": true,
+  "description": "Personal AI Macro & Investment Research Terminal (Electron + Python sidecar)",
+  "scripts": {
+    "setup": "npm --prefix apps/desktop install && uv --directory apps/api sync",
+    "dev": "npm --prefix apps/desktop run dev",
+    "dev:api": "uv --directory apps/api run uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload",
+    "test:api": "uv --directory apps/api run pytest",
+    "typecheck": "npm --prefix apps/desktop run typecheck",
+    "build": "npm --prefix apps/desktop run compile:app",
+    "verify": "npm run test:api && npm run typecheck && npm run build"
+  }
+}

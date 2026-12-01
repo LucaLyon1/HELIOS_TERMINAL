@@ -1,0 +1,93 @@
+
+---
+
+### 4. Updated `docs/UI_CATALOG.md`
+
+```markdown
+# Generative UI & System One Layout Specification (Electron Renderer)
+
+## 1. Design Philosophy: "Pinned Anchors + Dynamic Research Canvas"
+To prevent the **"Jumping Dashboard"** problem (losing spatial memory when AI updates the layout):
+- **Fixed Zone A — Top Macro Pulse Bar (Static):** Always displays 4–6 live headline metrics (e.g., US 10Y, Euro AAA 10Y, EUR/USD, S&P 500, EURO STOXX 50, CAC 40, Gold) with 1D/1M deltas, plus a compact **Backend Status Badge** (Python port / DuckDB cache / Laya mode).
+- **Fixed Zone B — Left Analyst Rail (Static, collapsible):** Conversational thread with System 2 Agent + module filter chips (`Macro`, `Company`, `Portfolio`, `News`) + active `DataArtifact` chips.
+- **Dynamic Zone C — Research Canvas (AI-Composed via `@json-render/react`):** A responsive 12-column grid managed incrementally by Electron Main's `DecisionRouter`.
+  - Every widget card MUST have a **Pin (`📌`)** and **Close (`✕`)** control.
+  - **Pinned widgets cannot be removed or moved by the AI.**
+  - New turns apply **incremental RFC 6902 JSON Patches** (via `@json-render/core` SpecStream / `compileSpecStream`) to add/swap/resize unpinned slots unless the user explicitly asks to *"reset workspace"* or *"switch to [X] view"*.
+  - Users can **Save / Load Workspace Snapshots** locally to SQLite (`data/terminal.db`).
+
+---
+
+## 2. The `json-render` Component Catalog (Phase 1 Core)
+
+Defined once with strict Zod schemas via `defineCatalog()` in `apps/desktop/src/shared/catalogSchema.ts` (shared between Electron Main's `DecisionRouter` / prompt generator `catalog.prompt()` and Renderer's `defineRegistry`).
+
+> **Implementation Guardrails (`vercel-labs/json-render`):**
+> - `@json-render/react` requires **React `^19`** (satisfied by `daltonmenezes/electron-app`).
+> - Always wrap `<Renderer />` inside `<JSONUIProvider>` in the Renderer.
+> - Leverage `@json-render/shadcn` (36 prebuilt accessible components) for cards, badges, tabs, and layout chrome before writing custom JSX.
+
+### Layout Primitives
+1. **`CanvasGrid`**: `{ columns: 1 | 2 | 3, gap: "sm" | "md" }` — Top-level container for Dynamic Zone C.
+2. **`SectionHeader`**: `{ title: string, subtitle?: string, badge?: string }` — Contextual regime/topic header.
+
+### Phase 1 Financial & Macro Components
+3. **`KpiStatCard`**:
+   - Props: `{ artifactId: string, label: string, valueFormatted: string, deltaFormatted?: string, trend: "up" | "down" | "flat", sentiment: "positive" | "negative" | "neutral", sparklineSeriesKey?: string, provenanceText: string }`
+   - Use when: Highlighting 1–4 headline macro indicators or spreads.
+4. **`TimeSeriesChartCard`** (TradingView `lightweight-charts` via `lightweight-charts-react-components`):
+   - Props: `{ artifactId: string, title: string, subtitle?: string, chartMode: "line" | "area" | "histogram", series: Array<{ key: string, label: string, color?: string, axis?: "left" | "right" }>, defaultTimeframe: "1Y" | "3Y" | "5Y" | "10Y" | "MAX", showZeroLine?: boolean, span: 1 | 2 | 3 }`
+   - Use when: Visualizing macro trends, inflation, central bank rates, or spreads over time.
+5. **`YieldCurveCard`** (`lightweight-charts-react-components` Yield Curve / Compare Series):
+   - Props: `{ artifactId: string, title: string, curves: Array<{ label: string, dateLabel: string }>, span: 1 | 2 }`
+   - Use when: Comparing current vs 1-year-ago sovereign yield curves (e.g., US Treasury vs Euro AAA).
+6. **`MacroRegimeMatrixCard`**:
+   - Props: `{ artifactId: string, title: string, growthSignal: "accelerating" | "slowing" | "contracting", inflationSignal: "heating" | "cooling" | "target", liquiditySignal: "easing" | "tightening" | "neutral", summaryBullets: string[], span: 1 | 2 }`
+   - Use when: Synthesizing a multi-indicator macro regime (Goldilocks / Reflation / Stagflation / Deflation).
+7. **`DataTableCard`** (`@tanstack/react-table` + `@json-render/shadcn` Table):
+   - Props: `{ artifactId: string, title: string, columns: Array<{ key: string, label: string, align?: "left" | "right" }>, highlightThreshold?: { key: string, operator: ">" | "<", value: number }, span: 1 | 2 | 3 }`
+   - Use when: Cross-country comparisons (US vs Eurozone vs France vs Germany CPI/GDP/Unemployment).
+8. **`AnalystNoteCard`**:
+   - Props: `{ title: string, thesisBullets: string[], risks: string[], citations: string[], span: 1 | 2 }`
+   - Use when: Pairing visual charts with structured takeaways from the System 2 LLM.
+
+*(Future phases extend this catalog cleanly: `CandlestickTechnicalCard`, `FinancialStatementTable`, `DCFMatrixCard`, `PortfolioBacktestCard`, `CorrelationHeatmapCard`, `FilingCitationCard`, `NewsDigestCard`.)*
+
+---
+
+## 3. System One Layout Router Contract (`src/main/ai/decisionRouter.ts`)
+
+Running inside Electron's Main Process, `DecisionRouter` accepts **Candidate Elements** built from the current turn's `DataArtifact`s and outputs an incremental `json-render` spec or RFC 6902 patch list:
+
+```typescript
+export interface LayoutDecisionInput {
+  userQuery: string;
+  activeDomain: "macro" | "company" | "portfolio" | "mixed";
+  pinnedWidgetIds: string[];
+  existingWidgets: Array<{
+    widgetId: string;
+    componentType: string;
+    pinned: boolean;
+    span: 1 | 2 | 3;
+  }>;
+  availableSlots: number;
+  candidates: Array<{
+    candidateId: string;
+    componentType: string;
+    artifactId?: string;
+    artifactTitle: string;
+    summaryStats: Record<string, unknown>;
+  }>;
+}
+
+export interface LayoutDecisionOutput {
+  mode: "patch" | "replace_unpinned";
+  selectedCandidateIds: string[];
+  layoutPatch: Array<{
+    op: "add" | "replace" | "remove";
+    path: string;
+    value?: unknown;
+  }>;
+  routerBackend: "local-laya" | "hosted-jev" | "llm-fallback";
+  confidence?: number;
+}

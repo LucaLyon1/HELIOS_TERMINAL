@@ -1,0 +1,79 @@
+# Phase 1 Starter Macro Series Registry (US, Eurozone, France, Germany)
+
+All series below come from **100% free sources** (`DBnomics`, `FRED`, `yfinance`).
+Store this registry in `apps/api/app/modules/macro/registry.py`.
+
+## Reference Tools & Working Examples (Do Not Guess API Quirks)
+- **DBnomics Python Client & Dashboards:** [`dbnomics/dbnomics-python-client`](https://github.com/benjello/dbnomics-python-client) (`pip install dbnomics`). Check DBnomics' own live Python dashboard repos for query/dimension patterns:
+  - [`dbnomics/inflation-dashboard`](https://github.com/dbnomics)
+  - [`dbnomics/french-debt-sustainability`](https://github.com/dbnomics)
+  - [`dbnomics/europe-convergence`](https://github.com/dbnomics)
+- **Zero-Key DBnomics MCP Reference:** [`pipeworx-io/mcp-dbnomics`](https://github.com/pipeworx-io/mcp-dbnomics) and [`CohenD/fin-data-mcp`](https://github.com/CohenD/fin-data-mcp) (shows clean provider/dataset lookup patterns).
+- **FRED + ALFRED Vintage Client:** [`mortada/fredapi`](https://github.com/mortada/fredapi) (supports both latest FRED series and point-in-time ALFRED revisions; see [`mcpwright/fred-mcp`](https://github.com/mcpwright/fred-mcp) for `as_of` vintage patterns and [`stefanoamorelli/fred-mcp-server`](https://github.com/stefanoamorelli/fred-mcp-server) for 120 req/min rate-limiting + TTL caching).
+- **Zero-Key FRED Fallback:** DBnomics mirrors key FRED series under provider `FRED` (e.g., `FRED/FEDFUNDS`, `FRED/CPIAUCSL`, `FRED/UNRATE`, `FRED/DGS10`). If `FRED_API_KEY` is unset, `fred.py` should transparently fall back to `dbnomics.fetch_series("FRED", ...)` or [`openbq-org/OpenBB`](https://github.com/openbq-org/OpenBB) `openbb-ecb` / `openbb-federal-reserve`.
+
+---
+
+## 1. Policy Rates & Sovereign Yield Curves
+
+| Indicator | Region | Provider | Verified Series ID | Frequency | Notes |
+|---|---|---|---|---|---|
+| ECB Deposit Facility Rate | Eurozone | DBnomics (ECB) | `ECB/FM/D.U2.EUR.4F.KR.DFR.LEV` | Daily | Zero-key primary |
+| ECB Deposit Facility Rate | Eurozone | FRED (Mirror) | `ECBDFR` | Daily | Backup if FRED key set |
+| Fed Funds Effective Rate | US | FRED | `FEDFUNDS` | Monthly | Fallback via DBnomics `FRED/FEDFUNDS` |
+| US 10Y Treasury Yield | US | FRED | `DGS10` | Daily | Constant maturity (fallback `FRED/DGS10`) |
+| US 2Y Treasury Yield | US | FRED | `DGS2` | Daily | Constant maturity (fallback `FRED/DGS2`) |
+| US 10Y–2Y Spread | US | FRED | `T10Y2Y` | Daily | Recession/inversion monitor |
+| US High Yield Credit OAS | US | FRED | `BAMLH0A0HYM2` | Daily | Credit risk appetite |
+| Euro AAA 10Y Spot Yield | Eurozone | DBnomics (ECB) | `ECB/YC/B.U2.EUR.4F.G_N_A.SV_C_YM.SR_10Y` | Daily | ECB Svensson curve |
+| Euro AAA 2Y Spot Yield | Eurozone | DBnomics (ECB) | `ECB/YC/B.U2.EUR.4F.G_N_A.SV_C_YM.SR_2Y` | Daily | Compute EU 10Y–2Y spread in Python |
+| Euro AAA Curve Tenors | Eurozone | DBnomics (ECB) | `ECB/YC/B.U2.EUR.4F.G_N_A.SV_C_YM.SR_{3M,1Y,2Y,5Y,10Y,20Y,30Y}` | Daily | Full `YieldCurveCard` input |
+| France OAT 10Y Yield | France | DBnomics / BdF | `BDF/FM/FM.D.FR.EUR.FR2.BB.FRMOYTEC10.HSTA` *(verify via script)* | Daily | Monthly fallback: `ECB/IRS/M.FR.L.L40.CI.0000.EUR.N.Z` |
+
+---
+
+## 2. Inflation (Headline & Core)
+
+| Indicator | Region | Provider | Verified Series ID | Frequency | Notes |
+|---|---|---|---|---|---|
+| US CPI All Items (Index) | US | FRED | `CPIAUCSL` | Monthly | Compute YoY% & 3M ann. in Python |
+| US Core CPI (Index) | US | FRED | `CPILFESL` | Monthly | Ex-food & energy |
+| US Core PCE (Index) | US | FRED | `PCEPILFE` | Monthly | Fed's preferred gauge |
+| Eurozone HICP Headline YoY | Eurozone | DBnomics (ECB) | `ECB/ICP/M.U2.N.000000.3.ANR` | Monthly | Already annual % rate |
+| Germany Core HICP YoY | Germany | DBnomics (ECB) | `ECB/ICP/M.DE.N.XEF000.4.ANR` | Monthly | Ex-energy & food |
+| Eurozone HICP (Eurostat) | Eurozone | DBnomics (Eurostat) | `Eurostat/prc_hicp_manr/M.RCH_A.CP00.EA` | Monthly | Alternative/check |
+| France & Germany HICP YoY | FR / DE | DBnomics (Eurostat) | `Eurostat/prc_hicp_manr/M.RCH_A.CP00.{FR,DE}` *(verify via script)* | Monthly | Cross-country inflation table |
+
+---
+
+## 3. Growth & Labor Market
+
+| Indicator | Region | Provider | Verified Series ID | Frequency | Notes |
+|---|---|---|---|---|---|
+| US Real GDP | US | FRED | `GDPC1` | Quarterly | Compute QoQ ann. & YoY% in Python |
+| US Unemployment Rate | US | FRED | `UNRATE` | Monthly | Household survey |
+| Eurozone Real GDP QoQ % | Eurozone | DBnomics (Eurostat) | `Eurostat/namq_10_gdp/Q.CLV_PCH_PRE.SCA.B1GQ.EA20` | Quarterly | Check `EA20` vs `EA21` in smoke test |
+| France Unemployment (ILO) | France | DBnomics (Eurostat) | `Eurostat/UNE_RT_M/M.SA.TOTAL.PC_ACT.T.FR` | Monthly | Seasonally adjusted |
+| Germany Unemployment (ILO) | Germany | DBnomics (Eurostat) | `Eurostat/UNE_RT_M/M.SA.TOTAL.PC_ACT.T.DE` | Monthly | Seasonally adjusted |
+| Eurozone Unemployment (ILO) | Eurozone | DBnomics (Eurostat) | `Eurostat/UNE_RT_M/M.SA.TOTAL.PC_ACT.T.EA20` | Monthly | Try `EA21` fallback if `EA20` empty |
+
+---
+
+## 4. Top Macro Pulse Bar & Market Benchmarks (`yfinance` — Zero Key)
+
+| Asset | Ticker | Role |
+|---|---|---|
+| S&P 500 | `^GSPC` | US large-cap risk sentiment |
+| EURO STOXX 50 | `^STOXX50E` | Eurozone large-cap benchmark |
+| CAC 40 | `^FCHI` | France equity benchmark |
+| EUR / USD | `EURUSD=X` | Transatlantic FX & rate differential proxy |
+| Gold Futures | `GC=F` | Real-rate / monetary hedge |
+| Brent Crude Oil | `BZ=F` | European energy / inflation shock indicator |
+
+---
+
+## 5. Mandatory Day-1 Smoke Test (`apps/api/scripts/verify_series.py`)
+Before building UI cards around these series, the coding agent MUST create and run `scripts/verify_series.py` to:
+1. Fetch the last 12 observations for every `DBnomics` and `yfinance` series above (and `FRED` if `FRED_API_KEY` is set, testing `DBnomics/FRED/*` fallback when unset).
+2. Assert non-empty responses, valid ISO dates, and finite numeric values (handling `NaN`/`.` strings cleanly).
+3. Automatically detect dataset code nuances (e.g., `UNE_RT_M` vs `une_rt_m`, `EA20` vs `EA21`, or France OAT `BDF` vs `ECB/IRS` monthly fallback) and output a verified summary JSON used to lock `registry.py`.

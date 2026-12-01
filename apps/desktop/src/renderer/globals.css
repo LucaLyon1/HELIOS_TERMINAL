@@ -1,0 +1,177 @@
+@import "tailwindcss";
+
+@plugin "tailwindcss-animate";
+
+@custom-variant dark (&:is(.dark *));
+
+/* Design tokens: docs/DESIGN_EJS.md §2. Dark only in v1. */
+:root {
+  /* shadcn semantic variables (dark terminal values) */
+  --background: #05070a;
+  --foreground: #e6edf3;
+  --card: #0a0e14;
+  --card-foreground: #e6edf3;
+  --popover: #16202b;
+  --popover-foreground: #e6edf3;
+  --primary: #38d9f5;
+  --primary-foreground: #05070a;
+  --secondary: #101720;
+  --secondary-foreground: #e6edf3;
+  --muted: #101720;
+  --muted-foreground: #7a8b9e;
+  --accent: #16202b; /* shadcn "accent" = hover surface, NOT our cyan */
+  --accent-foreground: #e6edf3;
+  --destructive: #ff4d4d;
+  --border: #1c2633;
+  --input: #2a3848;
+  --ring: #38d9f5;
+  --radius: 4px;
+  --chart-1: #38d9f5;
+  --chart-2: #f5a623;
+  --chart-3: #b18cff;
+  --chart-4: #7be07b;
+  --chart-5: #ff7ab6;
+  --sidebar: #0a0e14;
+  --sidebar-foreground: #a3b3c2;
+  --sidebar-border: #1c2633;
+  --sidebar-primary: #38d9f5;
+  --sidebar-primary-foreground: #05070a;
+  --sidebar-accent: #16202b;
+  --sidebar-accent-foreground: #e6edf3;
+  --sidebar-ring: #38d9f5;
+
+  /* terminal-specific variables */
+  --bg-0: #05070a;
+  --bg-1: #0a0e14;
+  --bg-2: #101720;
+  --bg-3: #16202b;
+  --line: #1c2633;
+  --line-strong: #2a3848;
+  --text-hi: #e6edf3;
+  --text-mid: #a3b3c2;
+  --text-lo: #7a8b9e;
+  --cyan: #38d9f5;
+  --cyan-dim: rgba(56, 217, 245, 0.45);
+  --amber: #f5a623;
+  --positive: #2fd8a0;
+  --negative: #ff5c7a;
+  --neutral: #8a9bb0;
+  --danger: #ff4d4d;
+  --violet: #b18cff;
+  --lime: #7be07b;
+  --pink: #ff7ab6;
+}
+
+:root[data-cvd="true"] {
+  --positive: #4da3ff;
+  --negative: #ff9f40;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  --color-bg-0: var(--bg-0);
+  --color-bg-1: var(--bg-1);
+  --color-bg-2: var(--bg-2);
+  --color-bg-3: var(--bg-3);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-text-hi: var(--text-hi);
+  --color-text-mid: var(--text-mid);
+  --color-text-lo: var(--text-lo);
+  --color-cyan: var(--cyan);
+  --color-cyan-dim: var(--cyan-dim);
+  --color-amber: var(--amber);
+  --color-positive: var(--positive);
+  --color-negative: var(--negative);
+  --color-neutral: var(--neutral);
+  --color-danger: var(--danger);
+  --color-violet: var(--violet);
+  --color-lime: var(--lime);
+  --color-pink: var(--pink);
+
+  --font-sans: "Space Grotesk", "Inter", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", "IBM Plex Mono", ui-monospace, monospace;
+
+  /* Type scale: DESIGN §2.3 */
+  --text-micro: 11px;
+  --text-micro--line-height: 14px;
+  --text-table: 12px;
+  --text-table--line-height: 16px;
+  --text-body: 13px;
+  --text-body--line-height: 19px;
+  --text-lead: 15px; /* empty-state line, DESIGN §12 */
+  --text-lead--line-height: 22px;
+  --text-title: 14px;
+  --text-title--line-height: 18px;
+  --text-section: 18px;
+  --text-section--line-height: 24px;
+  --text-kpi: 24px;
+  --text-kpi--line-height: 28px;
+  --text-hero: 32px;
+  --text-hero--line-height: 36px;
+
+  --radius-sm: 2px;
+  --radius-md: 4px;
+  --radius-lg: 6px;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+    @apply antialiased;
+  }
+
+  html,
+  body {
+    background: var(--bg-0);
+    color: var(--text-mid);
+    user-select: none;
+    scroll-behavior: smooth;
+    -webkit-app-region: no-drag;
+    -webkit-font-smoothing: antialiased;
+  }
+}
+
+@utility num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+@utility app-drag {
+  -webkit-app-region: drag;
+}
+
+@utility app-no-drag {
+  -webkit-app-region: no-drag;
+}

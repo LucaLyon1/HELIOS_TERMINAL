@@ -1,0 +1,43 @@
+macro-terminal/
+├── CLAUDE.md
+├── docs/
+│   ├── SPEC.md
+│   ├── UI_CATALOG.md
+│   ├── ROADMAP.md
+│   └── MACRO_SERIES.md
+├── apps/
+│   ├── desktop/                       # Electron + Vite + React 19 (degit daltonmenezes/electron-app)
+│   │   ├── electron.vite.config.ts
+│   │   ├── package.json
+│   │   └── src/
+│   │       ├── main/
+│   │       │   ├── index.ts           # BrowserWindow creation, app lifecycle
+│   │       │   ├── pythonManager.ts   # Spawn, port selection, /health wait, tree-kill cleanup
+│   │       │   ├── ipcHandlers.ts     # Typed IPC endpoints for chat, settings, SQLite layouts
+│   │       │   └── ai/
+│   │       │       ├── orchestrator.ts    # System 2 LLM + FastAPI/MCP tool calls
+│   │       │       └── decisionRouter.ts  # System 1 (@receptron/laya / Jev / LLM fallback)
+│   │       ├── preload/
+│   │       │   └── index.ts           # contextBridge exposing window.terminal API
+│   │       ├── shared/
+│   │       │   └── catalogSchema.ts   # Shared json-render Zod catalog & IPC types
+│   │       └── renderer/
+│   │           ├── index.html
+│   │           └── src/
+│   │               ├── App.tsx
+│   │               ├── catalog/       # json-render React registry + @json-render/shadcn
+│   │               ├── components/    # PulseBar, ChatRail, Canvas, lightweight-charts wrappers
+│   │               └── lib/           # FastAPI client (uses dynamic baseUrl from IPC)
+│   └── api/                           # Python FastAPI + Quant Engine + fastapi-mcp
+│       ├── pyproject.toml             # uv-managed dependencies
+│       ├── scripts/
+│       │   └── verify_series.py       # Day-1 DBnomics/FRED/yfinance smoke test
+│       └── app/
+│           ├── core/                  # Config, DuckDB cache, Artifact registry, Provenance
+│           ├── providers/             # dbnomics, fred (ALFRED-aware), yfinance, edgartools
+│           ├── modules/               # macro/, equity/, quant/, rag/
+│           ├── mcp_server.py          # FastApiMCP mount / FastMCP custom tools
+│           └── main.py
+├── data/                              # Local DuckDB, SQLite, embedded Qdrant, Laya/model caches (gitignored)
+├── .env.example
+└── package.json                       # Root workspace scripts (dev, verify, build)

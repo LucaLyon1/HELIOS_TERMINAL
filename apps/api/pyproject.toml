@@ -1,0 +1,29 @@
+[project]
+name = "terminal-api"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+    "dbnomics>=1.2.7",
+    "duckdb>=2.0.1",
+    "fastapi>=0.165.0",
+    "fastapi-mcp>=0.4.0",
+    # fastapi-mcp 0.4.0 targets the mcp 1.x Server API; mcp 2.x breaks it.
+    "fredapi>=0.5.2",
+    "httpx>=0.29.0",
+    "mcp>=1.12,<2",
+    "pandas>=3.1.2",
+    "pydantic>=2",
+    "python-dotenv>=1.2.4",
+    "uvicorn>=0.55.0",
+    "yfinance>=1.8.0",
+]
+
+[dependency-groups]
+dev = [
+    "httpx>=0.29.0",
+    "pytest>=9.2.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

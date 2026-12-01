@@ -1,0 +1,40 @@
+# CLAUDE.md — Coding Agent Operating Instructions (Electron Desktop Edition)
+
+## Project Context
+You are building a modular, personal AI Macro & Investment Research Terminal as a **local Electron.js desktop application** powered by a **Python FastAPI quant backend**.
+Before writing any code, read all files in `docs/`:
+1. `docs/SPEC.md` — Electron + Python architecture, free/OSS stack, IPC & data contracts.
+2. `docs/UI_CATALOG.md` — `json-render` component catalog, React wrappers, and System One layout rules.
+3. `docs/ROADMAP.md` — Phased execution plan with starter repos and Definition of Done (DoD) checks.
+4. `docs/MACRO_SERIES.md` — Verified US, Eurozone, France, and Germany starter series IDs.
+
+## Hard Engineering Rules (Never Violate)
+1. **No LLM Arithmetic:** All returns, spreads, YoY%, CAGRs, z-scores, technicals, and portfolio metrics MUST be calculated in deterministic Python (`apps/api`). Never compute numbers in prompts or TypeScript mocks.
+2. **Electron Security & Process Isolation:**
+   - Keep `contextIsolation: true` and `nodeIntegration: false` on all `BrowserWindow`s.
+   - Expose typed IPC bridges strictly through `apps/desktop/src/preload/index.ts`.
+   - NEVER store or use LLM/data API keys inside `src/renderer/`. Keep all keys, System 2 LLM calls, and System 1 `DecisionRouter` (`Jev`/`Laya`) inside `src/main/` or `apps/api/`.
+3. **Clean Python Sidecar Lifecycle (No Zombies):**
+   - `src/main/pythonManager.ts` MUST allocate/verify a localhost port, spawn `uvicorn`, poll `/health` before unlocking the workspace, and terminate the entire Python process tree on `will-quit` / `SIGINT` / `SIGTERM`:
+     - Use `tree-kill` (npm) with `taskkill /PID <pid> /T /F` on Windows and `SIGTERM` → timeout → `SIGKILL` escalation on macOS/Linux.
+   - Support `SKIP_PYTHON_SPAWN=1` in dev so developers can run `uvicorn --reload` manually if desired.
+4. **Prepared Data Handle Pattern:** Never dump large time-series arrays into LLM context or System One (`DecisionRouter`). Register every dataset as a `DataArtifact` (`artifact_id` + `summary_stats` + `provenance`) and let the React renderer fetch raw arrays from Python (`http://127.0.0.1:<port>/api/artifacts/{artifact_id}`).
+5. **Catalog-Only Generative UI:** Only render components registered in `apps/desktop/src/renderer/src/catalog/` via `@json-render/core`, `@json-render/react`, and `@json-render/shadcn`. Always wrap `<Renderer />` inside `<JSONUIProvider>`. Never emit raw HTML or unapproved JSX.
+6. **Spatial Memory Protection:** Never wipe pinned widgets (`pinnedWidgetIds`) on chat turns. Apply incremental updates (or RFC 6902 JSON Patches) to the Dynamic Research Canvas.
+7. **Free & OSS First:** Use `dbnomics` (no key), `fredapi` (optional free key), `yfinance`, `edgartools`, and `DuckDB` by default. Phase 1 must boot and work for $0 without paid API keys.
+
+## Pre-Built OSS & Reference Accelerators (Do Not Start From Scratch)
+Use these verified open-source packages, boilerplates, and built-in agent skills instead of writing boilerplate:
+- **Electron + React 19 + Tailwind 4 + shadcn/ui Starter:** Scaffold `apps/desktop` from [`daltonmenezes/electron-app`](https://github.com/daltonmenezes/electron-app) (`npx degit daltonmenezes/electron-app/template apps/desktop`) — matches `@json-render/react`'s React 19 peer requirement and pre-configures `electron-vite`, `contextBridge`, Biome, and `electron-builder`. (Alternative: [`nesalia-inc/electron-vite-react-template`](https://github.com/nesalia-inc/electron-vite-react-template) if TanStack Query + Zustand are preferred upfront.)
+- **Generative UI:** [`vercel-labs/json-render`](https://github.com/vercel-labs/json-render) (`@json-render/core`, `@json-render/react`, `@json-render/shadcn`).
+- **System One Local Model:** [`receptron/laya`](https://github.com/receptron/laya) (`@receptron/laya`). Note: ~1.7 GB ONNX download + ~2 GB RAM; guard behind a config toggle/preflight `ensureBundle()` with LLM fallback.
+- **TradingView React Charts:** [`ukorvl/lightweight-charts-react-components`](https://github.com/ukorvl/lightweight-charts-react-components) (includes Yield Curve, Panes, Range Switcher, and Compare Series components).
+- **FastAPI → MCP Auto-Bridge:** [`tadata-org/fastapi_mcp`](https://github.com/tadata-org/fastapi_mcp) (`FastApiMCP(app).mount_http()`) or [`PrefectHQ/fastmcp`](https://github.com/PrefectHQ/fastmcp) for standalone MCP tools.
+- **Macro & Market Data:** `dbnomics`, `mortada/fredapi` (supports FRED + ALFRED vintage revisions), `ranaroussi/yfinance`, and [`openbq-org/OpenBB`](https://github.com/openbq-org/OpenBB) provider packages (`openbb-ecb`, `openbb-fred`, `openbb-yfinance`) for reference normalization.
+- **SEC Filings (Phase 2):** [`dgunning/edgartools`](https://github.com/dgunning/edgartools) — ships built-in AI Skills (`from edgar.ai import install_skill`) and an MCP server (`docs/ai/mcp-setup.md`). Run `install_skill()` or read its skill markdown before implementing `apps/api/app/modules/equity/`.
+- **Quant & Portfolio (Phase 3):** `TA-Lib` (v0.8.3+ binary wheels include the C library statically—no compiler needed), [`PyPortfolio/PyPortfolioOpt`](https://github.com/PyPortfolio/PyPortfolioOpt), [`skfolio/skfolio`](https://github.com/skfolio/skfolio), [`dcajasn/Riskfolio-Lib`](https://github.com/dcajasn/Riskfolio-Lib), [`polakowo/vectorbt`](https://github.com/polakowo/vectorbt), and [`ranaroussi/quantstats`](https://github.com/ranaroussi/quantstats).
+- **Document RAG & News (Phase 4):** [`docling-project/docling`](https://github.com/docling-project/docling) (includes `.agents/skills/docling` and official Docling + Qdrant + FastEmbed hybrid search recipe), `qdrant-client` (embedded disk mode, no Docker required), `feedparser`, `trafilatura`, `Newspaper4k`.
+
+## Execution Workflow
+- Work **one phase at a time** from `docs/ROADMAP.md`.
+- After each phase, run automated checks (Python `verify_series.py` + `/health`, `tsc --noEmit`, `electron-vite build`, and end-to-end launch verification) before moving to the next phase.

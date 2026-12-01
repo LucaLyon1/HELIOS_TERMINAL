@@ -1,0 +1,25 @@
+# Project Specification: Modular AI Macro & Investment Research Terminal (Electron Desktop)
+
+## 1. Vision & Core Goal
+Build a personal, non-commercial, modular investment research terminal as a **local Electron desktop application**. The app combines a deterministic Python quant/data engine with an AI analyst and a **Generative UI** workspace where a fast "System One" decision layer dynamically composes the optimal dashboard layout from a strict React component catalog.
+
+---
+
+## 2. Electron + Python Desktop Architecture ("Three Brains")
+
+```text
+┌─────────────────────────────────────────────────────────────────────────┐
+│ Electron Main Process (Node.js — apps/desktop/src/main/)                │
+│  ├── pythonManager.ts   (spawns/healthchecks/tree-kills Python FastAPI) │
+│  ├── ai/orchestrator.ts (System 2 Reasoning LLM + tool calls)           │
+│  ├── ai/decisionRouter.ts (System 1: Laya ONNX / Hosted Jev / Fallback) │
+│  └── ipcHandlers.ts     (typed IPC bridge to Renderer; holds API keys)  │
+└───────────────┬─────────────────────────────────────────┬───────────────┘
+                │ IPC (Preload contextBridge)             │ HTTP (127.0.0.1:<port>)
+                ▼                                         ▼
+┌───────────────────────────────┐        ┌────────────────────────────────┐
+│ Electron Renderer (Vite+React)│───────▶│ Python Sidecar (apps/api/)     │
+│  ├── Fixed Anchors (Pulse/Chat)│ fetch │  ├── FastAPI + fastapi-mcp     │
+│  ├── @json-render/react Canvas│ series │  ├── DuckDB / SQLite (/data)   │
+│  └── TradingView / TanStack   │ arrays │  └── DBnomics, FRED, yfinance  │
+└───────────────────────────────┘        └────────────────────────────────┘

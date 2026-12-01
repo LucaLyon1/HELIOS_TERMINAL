@@ -1,0 +1,35 @@
+# Optional Add-On Specification: Voice Control & Audio Briefings (`docs/VOICE_CONTROL.md`)
+
+> **Status:** Accessory / Optional Module (implement **after** Phase 1 DoD passes).
+> Keep core Phases 0–4 independent of voice dependencies so the terminal always boots cleanly without audio drivers or STT model weights.
+
+---
+
+## 1. Design Goals & Hard Constraints
+
+1. **Push-to-Talk Only (No Always-Listening Wake Word):**
+   - Financial workspaces often sit next to market news, calls, or videos. Always-on microphones cause accidental queries and unwanted canvas updates.
+   - Activate recording strictly via **Hold-to-Talk** or **Toggle Mic** button in Fixed Zone B (Left Analyst Rail) + configurable shortcut (e.g., `Alt+Space` / `CmdOrCtrl+Shift+Space`).
+2. **Never Use `webkitSpeechRecognition` in Electron:**
+   - Open-source Chromium inside Electron lacks Google’s proprietary Speech API keys; `window.webkitSpeechRecognition` fails with `"network"` errors. Use local STT (`faster-whisper` / `moonshine-wasm` / `sherpa-onnx`) or an explicit Main-Process API fallback.
+3. **Bilingual EN / FR + Financial Terminology Accuracy:**
+   - Must handle English, French, and mixed financial acronyms (`ECB`, `HICP`, `OAT`, `Bund`, `CAC 40`, `EURO STOXX 50`, `S&P 500`, `FRED`, `ROIC`, `WACC`, `bps`, `YoY`).
+4. **Electron Security & Process Isolation:**
+   - Microphone capture happens in `src/renderer/`.
+   - Any optional cloud STT API keys live strictly in `src/main/` (never `src/renderer/`).
+   - Local STT weights are stored under `data/models/stt/` (gitignored) and lazy-loaded on first use so app boot time stays unaffected.
+
+---
+
+## 2. Three Supported STT Backends (Configurable in Settings)
+
+| Mode | Engine / Repo | Languages | Latency & Footprint | Best For |
+|---|---|---|---|---|
+| **1. `local-python` (Default)** | [`SYSTRAN/faster-whisper`](https://github.com/SYSTRAN/faster-whisper) (`small` or `large-v3-turbo`, int8) + `silero-vad` *(or [`k2-fsa/sherpa-onnx`](https://github.com/k2-fsa/sherpa-onnx) + Parakeet TDT v3)* | **EN + FR** (+ 25 EU languages) | ~400–900ms after release; ~500 MB–1.5 GB disk | Mixed English/French research + custom financial prompt biasing |
+| **2. `local-wasm` (Zero Python)** | [`moonshine-ai/moonshine`](https://github.com/moonshine-ai/moonshine) (`@moonshine-ai/moonshine-wasm`) | **EN** *(FR STT not supported yet)* | <150ms live streaming in Renderer WASM; ~50–150 MB | Pure English users wanting instant live words while speaking |
+| **3. `cloud-api` (Optional)** | OpenAI / Groq `whisper-large-v3-turbo` (called from `src/main/`) | **EN + FR** | ~300–500ms; **0 MB** local disk/RAM | Low-RAM laptops already using a cloud LLM key |
+
+### Financial Vocabulary Biasing (`initial_prompt`)
+When using `faster-whisper` or cloud Whisper, pass a compact domain prompt (and optional user-editable watchlist tickers) to avoid mangled acronyms:
+```text
+Macro & Finance terms: ECB, FED, FRED, DBnomics, HICP, CPI, PCE, OAT, Bund, BTP, bps, YoY, QoQ, CAC 40, EURO STOXX 50, S&P 500, EUR/USD, ROIC, WACC, EBITDA, DCF.
