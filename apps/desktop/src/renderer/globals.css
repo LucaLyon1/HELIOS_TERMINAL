@@ -148,7 +148,12 @@
   --ease-terminal: cubic-bezier(0.2, 0, 0, 1);
   --animate-scan: scan 1.4s linear infinite;
   --animate-flash: flash 600ms var(--ease-terminal);
-  --animate-card-in: card-in 220ms var(--ease-terminal) both;
+  /* Gentle ease-out (cubic): the expo-out from MOTION_SPEC snapped at the start
+     (user feedback). */
+  --ease-hud: cubic-bezier(0.33, 1, 0.68, 1);
+  --animate-card-in: card-in 480ms var(--ease-hud) both;
+  --animate-reticle: reticle 520ms ease-in-out both;
+  --animate-scan-line: scan-line 700ms linear both;
   --animate-breathe: breathe 1.6s ease-in-out infinite;
 
   @keyframes scan {
@@ -167,14 +172,46 @@
       background-color: transparent;
     }
   }
+  /* Card appearance (ui-motion): fade + 8px rise. No clip-path reveal (looked wobbly)
+     and no scale (the frame holds chart canvases, MOTION_SPEC §1.3). */
   @keyframes card-in {
     from {
       opacity: 0;
-      transform: translateY(6px);
+      transform: translateY(8px);
     }
     to {
       opacity: 1;
       transform: translateY(0);
+    }
+  }
+  @keyframes reticle {
+    0% {
+      opacity: 0;
+    }
+    30% {
+      opacity: 0.6;
+    }
+    100% {
+      opacity: 0;
+    }
+  }
+  /* Linear timing over piecewise keyframes: constant sweep speed, soft fade in and out
+     (an eased curve restarted on each segment made the line jump). */
+  @keyframes scan-line {
+    0% {
+      opacity: 0;
+      transform: scaleX(0);
+    }
+    15% {
+      opacity: 0.9;
+    }
+    75% {
+      opacity: 0.9;
+      transform: scaleX(1);
+    }
+    100% {
+      opacity: 0;
+      transform: scaleX(1);
     }
   }
   @keyframes breathe {

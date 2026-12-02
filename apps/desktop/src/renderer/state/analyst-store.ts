@@ -1,8 +1,26 @@
 /** Analyst Rail thread (Zone B), fed by main-process turn events over the preload bridge. */
 import { useSyncExternalStore } from 'react'
 
-import type { AnalystEvent, ArtifactChip, StatusState } from 'shared/analyst'
+import { prefetchArtifacts } from 'renderer/lib/api'
+import type {
+  AnalystEvent,
+  ArtifactChip,
+  PatchOp,
+  StatusState,
+} from 'shared/analyst'
 import { canvasStore } from './canvas-store'
+
+/** Canvas events apply in arrival order, even when a layout waits for its prefetch. */
+let applyQueue: Promise<void> = Promise.resolve()
+let pendingLayouts = 0
+
+function artifactIdsIn(ops: PatchOp[]): string[] {
+  return ops.flatMap(op => {
+    const v = op.value as { props?: { artifactId?: unknown } } | undefined
+    const id = op.op === 'add' ? v?.props?.artifactId : undefined
+    return typeof id === 'string' ? [id] : []
+  })
+}
 
 export interface StatusLine {
   id: string
@@ -51,11 +69,21 @@ function onEvent(e: AnalystEvent) {
     case 'artifacts':
       return update(e.turnId, t => ({ ...t, artifacts: e.items }))
     case 'canvas':
-      return e.empty ? canvasStore.clear() : canvasStore.applyPatch(e.ops, [])
+      applyQueue = applyQueue.then(() =>
+        e.empty ? canvasStore.clear() : canvasStore.applyPatch(e.ops, [])
+      )
+      return
     case 'layout':
-      return canvasStore.applyPatch(e.decision.layoutPatch, e.newIds)
+      // Prefetch the new cards' data, then place them: they animate in at final size.
+      pendingLayouts++
+      applyQueue = applyQueue.then(async () => {
+        await prefetchArtifacts(artifactIdsIn(e.decision.layoutPatch))
+        canvasStore.applyPatch(e.decision.layoutPatch, e.newIds)
+        pendingLayouts--
+      })
+      return
     case 'done':
-      canvasStore.setComposing(false)
+      if (pendingLayouts === 0) canvasStore.setComposing(false)
       return update(e.turnId, t => ({ ...t, state: 'done', ms: e.ms }))
     case 'error':
       canvasStore.setComposing(false)

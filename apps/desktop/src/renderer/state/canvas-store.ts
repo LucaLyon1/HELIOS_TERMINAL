@@ -85,6 +85,11 @@ export const canvasStore = {
     const { [id]: _removed, ...elements } = spec.elements
     const pinned = new Set(state.pinned)
     pinned.delete(id)
+    // Last card closed: back to the empty state (a lone section header is not a workspace).
+    const remaining = (root.children ?? []).filter(
+      k => k !== id && elements[k] && elements[k].type !== 'SectionHeader'
+    )
+    if (remaining.length === 0) return canvasStore.clear() // called unbound (onClose={canvasStore.close})
     set({
       spec: {
         ...spec,

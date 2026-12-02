@@ -3,6 +3,8 @@ import { JSONUIProvider, Renderer } from '@json-render/react'
 import { useEffect, useRef, useState } from 'react'
 
 import { registry, TYPE_TAG } from 'renderer/catalog/registry'
+import { enterDelays } from 'renderer/lib/motion'
+import { fillRows } from 'renderer/lib/packing'
 import { cn } from 'renderer/lib/utils'
 import { WidgetCard } from './widget-card'
 
@@ -58,6 +60,30 @@ export function CanvasView({
     gap?: 'sm' | 'md'
   }
   const cols = effectiveColumns(width, gridProps.columns ?? 3)
+  // Appearance stagger for this patch's new cards (ui-motion).
+  const delays = enterDelays(
+    // Cards only: a section header must not take the first stagger slot.
+    (root?.children ?? []).filter(
+      k => spec?.elements[k]?.type !== 'SectionHeader'
+    ),
+    newIds
+  )
+  // Row filling (spec canvas-layout): order kept, last card of a short row widens.
+  const spans = fillRows(
+    (root?.children ?? []).flatMap(key => {
+      const el = spec?.elements[key]
+      if (!el) return []
+      const p = el.props as Record<string, unknown>
+      return [
+        {
+          id: key,
+          span: Number(p.span ?? 1),
+          fullWidth: el.type === 'SectionHeader',
+        },
+      ]
+    }),
+    cols
+  )
 
   return (
     <JSONUIProvider registry={registry}>
@@ -81,11 +107,12 @@ export function CanvasView({
               </div>
             )
           const props = el.props as Record<string, unknown>
-          const span = Math.min(Number(props.span ?? 1), cols)
+          const span = spans.get(key) ?? 1
           return (
             <div className={SPAN[span - 1]} key={key}>
               <WidgetCard
                 artifactId={props.artifactId as string | undefined}
+                enterDelayMs={delays.get(key)}
                 highlighted={!!highlight && props.artifactId === highlight}
                 id={key}
                 isNew={newIds.has(key)}

@@ -15,4 +15,11 @@ export const BACKEND_IPC = {
   getStatus: 'backend:get-status',
   restart: 'backend:restart',
   status: 'backend:status',
+  /** Dev launch flags (e.g. TERMINAL_DEMO=1 from `npm run dev:demo`). */
+  launchOptions: 'app:launch-options',
 } as const
+
+export interface LaunchOptions {
+  /** Preload the demo workspace once the backend is healthy (no LLM involved). */
+  demo: boolean
+}

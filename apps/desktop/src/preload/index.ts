@@ -6,7 +6,11 @@ import {
   type AnalystRequest,
   type RouterStatus,
 } from 'shared/analyst'
-import { BACKEND_IPC, type BackendStatus } from 'shared/backend'
+import {
+  BACKEND_IPC,
+  type BackendStatus,
+  type LaunchOptions,
+} from 'shared/backend'
 import {
   WORKSPACE_IPC,
   type WorkspaceListItem,
@@ -44,6 +48,9 @@ const API = {
   },
 
   restartBackend: (): Promise<void> => ipcRenderer.invoke(BACKEND_IPC.restart),
+
+  getLaunchOptions: (): Promise<LaunchOptions> =>
+    ipcRenderer.invoke(BACKEND_IPC.launchOptions),
 
   /** Start an analyst turn; progress arrives through onAnalystEvent. */
   sendAnalyst: (req: AnalystRequest): Promise<void> =>

@@ -14,6 +14,8 @@ export interface WidgetCardProps {
   provenanceText?: string
   pinned: boolean
   isNew: boolean
+  /** Stagger delay of the appearance animation (new cards only). */
+  enterDelayMs?: number
   /** Outlined briefly when its artifact chip is hovered in the rail. */
   highlighted?: boolean
   onTogglePin: () => void
@@ -84,7 +86,8 @@ export function WidgetCard(p: WidgetCardProps) {
     <section
       aria-label={p.title}
       className={cn(
-        'group/card relative flex flex-col overflow-hidden rounded-md border border-line bg-bg-1 outline-none',
+        // h-full: fill the grid row's height so a short card next to a tall one leaves no hole.
+        'group/card relative flex h-full flex-col overflow-hidden rounded-md border border-line bg-bg-1 outline-none',
         'hover:border-line-strong focus-visible:border-cyan-dim focus-within:border-cyan-dim',
         p.isNew && 'motion-safe:animate-card-in',
         p.highlighted && 'border-cyan-dim ring-1 ring-cyan-dim'
@@ -92,9 +95,37 @@ export function WidgetCard(p: WidgetCardProps) {
       data-artifact-id={p.artifactId}
       data-pinned={p.pinned || undefined}
       data-testid={`widget-${p.id}`}
+      style={
+        p.isNew && p.enterDelayMs
+          ? { animationDelay: `${p.enterDelayMs}ms` }
+          : undefined
+      }
       // biome-ignore lint/a11y/noNoninteractiveTabindex: cards are focusable regions (DESIGN §13)
       tabIndex={0}
     >
+      {p.isNew && (
+        <>
+          {/* Appearance reticle flash + top-edge scan hairline (ui-motion). Hidden by
+              default so reduced motion (no animation) never shows them. */}
+          <span
+            aria-hidden
+            className="pointer-events-none absolute inset-0 z-10 opacity-0 motion-safe:animate-reticle"
+            data-motion="reticle"
+            style={{ animationDelay: `${(p.enterDelayMs ?? 0) + 180}ms` }}
+          >
+            <Corner className="top-0 left-0 border-t-2 border-l-2" />
+            <Corner className="top-0 right-0 border-t-2 border-r-2" />
+            <Corner className="bottom-0 left-0 border-b-2 border-l-2" />
+            <Corner className="right-0 bottom-0 border-r-2 border-b-2" />
+          </span>
+          <span
+            aria-hidden
+            className="pointer-events-none absolute top-0 right-0 left-0 z-10 h-px origin-left bg-linear-to-r from-transparent to-cyan opacity-0 motion-safe:animate-scan-line"
+            data-motion="scan-line"
+            style={{ animationDelay: `${(p.enterDelayMs ?? 0) + 140}ms` }}
+          />
+        </>
+      )}
       {/* Focus corner brackets */}
       <span className="pointer-events-none absolute inset-0 hidden group-focus-within/card:block group-focus/card:block">
         <Corner className="top-0 left-0 border-t-2 border-l-2" />

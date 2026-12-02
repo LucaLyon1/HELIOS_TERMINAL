@@ -7,7 +7,7 @@ import {
   type AnalystRequest,
   type RouterStatus,
 } from 'shared/analyst'
-import { BACKEND_IPC } from 'shared/backend'
+import { BACKEND_IPC, type LaunchOptions } from 'shared/backend'
 import { WORKSPACE_IPC, type WorkspaceSnapshot } from 'shared/workspaces'
 import { getLayaStatus, onLayaStatus } from './ai/laya'
 import { getLastRoute, runAnalystTurn } from './ai/orchestrator'
@@ -22,6 +22,10 @@ import { openWorkspaceStore, type WorkspaceStore } from './workspaces'
 export function registerBackendIpc(): void {
   ipcMain.handle(BACKEND_IPC.getUrl, () => getBackendUrl())
   ipcMain.handle(BACKEND_IPC.getStatus, () => getBackendStatus())
+  ipcMain.handle(
+    BACKEND_IPC.launchOptions,
+    (): LaunchOptions => ({ demo: process.env.TERMINAL_DEMO === '1' })
+  )
   ipcMain.handle(BACKEND_IPC.restart, () => {
     void restartBackend()
   })

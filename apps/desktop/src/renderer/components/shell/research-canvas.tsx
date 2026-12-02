@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { CanvasView } from 'renderer/components/canvas/canvas-view'
 import { buildDemoSpec } from 'renderer/components/canvas/demo-workspace'
@@ -25,6 +25,36 @@ export function ResearchCanvas({ status }: { status: BackendStatus }) {
   }
 
   const hasCards = !!canvas.spec?.root
+  const connected = status.state === 'connected'
+
+  // `npm run dev:demo`: preload the demo once the backend is healthy (no LLM call).
+  const autoLoaded = useRef(false)
+  useEffect(() => {
+    if (!connected || autoLoaded.current) return
+    autoLoaded.current = true
+    window.terminal.getLaunchOptions().then(o => {
+      if (o.demo && !canvasStore.get().spec) void loadDemo()
+    })
+  }, [connected])
+
+  // Dev builds: Ctrl+Shift+D clears the canvas and rebuilds the demo (replays the
+  // appearance animation).
+  useEffect(() => {
+    if (!ENVIRONMENT.IS_DEV) return
+    const onKey = (e: KeyboardEvent) => {
+      if (
+        !(e.ctrlKey || e.metaKey) ||
+        !e.shiftKey ||
+        e.key.toLowerCase() !== 'd'
+      )
+        return
+      e.preventDefault()
+      canvasStore.clear()
+      void loadDemo()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  })
 
   return (
     <main aria-label="Research canvas" className="flex min-w-0 flex-1 flex-col">

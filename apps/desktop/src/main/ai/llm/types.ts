@@ -14,6 +14,8 @@ export interface TurnCallbacks {
   onText(delta: string): void
   onToolStart(callId: string, name: string, input: unknown): void
   onToolEnd(callId: string, ok: boolean, detail: string): void
+  /** Provider-level notice for the status log (e.g. a fallback took over). */
+  onNotice?(text: string): void
 }
 
 /** One chat thread; the provider keeps history in its own native format. */

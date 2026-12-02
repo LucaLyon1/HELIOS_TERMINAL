@@ -59,12 +59,37 @@ export function postJson<T>(path: string, body: unknown): Promise<T> {
 
 // Artifact ids are content-addressed, so a cached artifact never goes stale.
 const artifactCache = new Map<string, Promise<Artifact>>()
+/** Artifacts already loaded: lets a card render its final content on first paint. */
+const resolvedArtifacts = new Map<string, Artifact>()
+
+export function cachedArtifact(id: string): Artifact | undefined {
+  return resolvedArtifacts.get(id)
+}
+
+/**
+ * Load artifacts before their cards are placed, so a card appears at its final size
+ * and doesn't change height (moving the layout) after its appearance animation.
+ * Capped so a slow source can't hold cards back for long.
+ */
+export async function prefetchArtifacts(
+  ids: string[],
+  timeoutMs = 4000
+): Promise<void> {
+  if (ids.length === 0) return
+  await Promise.race([
+    Promise.allSettled(ids.map(fetchArtifact)),
+    new Promise(resolve => setTimeout(resolve, timeoutMs)),
+  ])
+}
 
 export function fetchArtifact(id: string): Promise<Artifact> {
   let pending = artifactCache.get(id)
   if (!pending) {
     pending = getJson<Artifact>(`/api/artifacts/${encodeURIComponent(id)}`)
-    pending.catch(() => artifactCache.delete(id)) // allow retry after a failure
+    pending.then(
+      a => resolvedArtifacts.set(id, a),
+      () => artifactCache.delete(id) // allow retry after a failure
+    )
     artifactCache.set(id, pending)
   }
   return pending

@@ -5,7 +5,7 @@
  */
 import type { Spec } from '@json-render/core'
 
-import { getJson, postJson } from 'renderer/lib/api'
+import { getJson, postJson, prefetchArtifacts } from 'renderer/lib/api'
 import type { ArtifactSummary } from 'renderer/lib/types'
 import {
   type CandidateElement,
@@ -96,6 +96,13 @@ export async function buildDemoSpec(): Promise<Spec> {
   }
   for (const c of cards)
     elements[c.id] = { type: c.type, props: c.props, children: [] }
+  // Load every card's data first so cards animate in at their final size.
+  await prefetchArtifacts(
+    cards.flatMap(c => {
+      const id = c.props.artifactId
+      return typeof id === 'string' ? [id] : []
+    })
+  )
   elements.canvas = {
     type: 'CanvasGrid',
     props: { columns: 3, gap: 'md' },

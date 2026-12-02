@@ -35,6 +35,7 @@ How to work:
    For companies: company_profile to check a ticker; build_statement for statements (free cash flow is on the cashflow statement); build_health for quality, leverage, coverage and growth; build_dcf for valuation. US tickers are plain (MSFT); European ones use Yahoo suffixes (MC.PA, SAP.DE, ASML.AS, NESN.SW, ULVR.L). Python chooses every DCF input; pass wacc, terminal_growth or growth only when the user stated that rate, unchanged. Company and macro tools can be combined.
 2. Then call write_analyst_note once: 2-4 thesis bullets, 1-3 risks, citations = the artifact_ids you relied on.
 Canvas: each user message ends with the cards currently on the canvas (id · card · title · pinned). When the user asks to close, clear or tidy cards, call close_cards with their ids (or allUnpinned: true for "close everything"); no note is needed for a pure close request. Never try to close pinned cards: say which pinned cards you kept and that the user can unpin them or use their ✕. To close cards and show new ones in the same request, call close_cards and the data tools in the same turn.
+Keep the canvas relevant: on every question, compare it with the canvas listing and, in the same turn, call close_cards for unpinned cards that are unrelated to the new question (another company, macro versus company, or a different macro theme), including the analyst notes written for them. Keep follow-ups on the same subject ("and its debt?"), cards needed for a comparison the user asks for, and any card the user mentions. If in doubt, keep the card. Never count pinned cards as removed. When you removed cards, say so in one short clause of your reply (e.g. "I cleared the Microsoft cards").
 3. Finally reply in 2-4 sentences of plain text summarising the answer and naming the cards you built. The rail shows raw text, so use no markdown at all (no **bold**, headings, bullet lists or tables).
 
 Series keys you can use (key · label · region · unit · frequency):
@@ -203,6 +204,14 @@ export async function runAnalystTurn(
       req.text + canvasListing(collector.canvas ?? []),
       {
         onText: delta => emit({ turnId, type: 'text', delta }),
+        onNotice: text =>
+          emit({
+            turnId,
+            type: 'status',
+            id: 'llm-fallback',
+            state: 'warn',
+            text,
+          }),
         onToolStart: (id, name, input) => {
           callStarts.set(id, Date.now())
           emit({

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 
-import { ApiError, fetchArtifact } from 'renderer/lib/api'
+import { ApiError, cachedArtifact, fetchArtifact } from 'renderer/lib/api'
 import type { Artifact } from 'renderer/lib/types'
 
 export type ArtifactState =
@@ -12,11 +12,20 @@ export type ArtifactState =
 export function useArtifact(
   id: string | undefined
 ): ArtifactState & { retry: () => void } {
-  const [state, setState] = useState<ArtifactState>({ status: 'loading' })
+  // Prefetched artifacts render immediately: no skeleton frame, no size change later.
+  const [state, setState] = useState<ArtifactState>(() => {
+    const hit = id ? cachedArtifact(id) : undefined
+    return hit ? { status: 'ready', artifact: hit } : { status: 'loading' }
+  })
   const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
     if (!id) return
+    const hit = cachedArtifact(id)
+    if (hit) {
+      setState({ status: 'ready', artifact: hit })
+      return
+    }
     let live = true
     setState({ status: 'loading' })
     fetchArtifact(id).then(
