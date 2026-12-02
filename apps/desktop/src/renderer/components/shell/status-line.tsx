@@ -31,7 +31,7 @@ export function StatusLine({ status }: { status: BackendStatus }) {
 
   return (
     <footer className="flex h-5.5 shrink-0 items-center gap-4 border-t border-line bg-bg-1 px-3 font-mono text-micro text-text-lo">
-      <span>PHASE 1</span>
+      <span>PHASE 2</span>
       <span data-testid="router-last">
         {last
           ? `${last.backend} · ${last.mode} · ${last.cards} cards${last.confidence != null ? ` · ${last.confidence.toFixed(2)} conf` : ''}`

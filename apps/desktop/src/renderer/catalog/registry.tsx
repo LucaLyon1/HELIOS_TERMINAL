@@ -2,7 +2,10 @@ import { defineRegistry } from '@json-render/react'
 
 import { catalog } from 'shared/catalogSchema'
 import { AnalystNoteCard } from './components/analyst-note-card'
+import { CompanyHealthScorecard } from './components/company-health-scorecard'
 import { DataTableCard } from './components/data-table-card'
+import { DCFMatrixCard } from './components/dcf-matrix-card'
+import { FinancialStatementTable } from './components/financial-statement-table'
 import { KpiStatCard } from './components/kpi-stat-card'
 import { MacroRegimeMatrixCard } from './components/macro-regime-matrix-card'
 import { SectionHeader } from './components/section-header'
@@ -22,6 +25,9 @@ export const { registry } = defineRegistry(catalog, {
     YieldCurveCard,
     MacroRegimeMatrixCard,
     DataTableCard,
+    FinancialStatementTable,
+    CompanyHealthScorecard,
+    DCFMatrixCard,
     AnalystNoteCard,
   },
 })
@@ -33,5 +39,8 @@ export const TYPE_TAG: Record<string, string> = {
   YieldCurveCard: 'YC',
   MacroRegimeMatrixCard: 'RGM',
   DataTableCard: 'TBL',
+  FinancialStatementTable: 'FIN',
+  CompanyHealthScorecard: 'HLTH',
+  DCFMatrixCard: 'DCF',
   AnalystNoteCard: 'NOTE',
 }

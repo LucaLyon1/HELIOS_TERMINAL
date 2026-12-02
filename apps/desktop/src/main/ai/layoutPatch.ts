@@ -133,3 +133,34 @@ export function assertPinnedUntouched(
       throw new Error(`layout patch would touch pinned widget ${target}`)
   }
 }
+
+/**
+ * Close cards on request from chat (canvas-chat-control). Pinned cards and the
+ * section header are never closed; `empty` means no widget remains, so the
+ * renderer returns the canvas to its empty state.
+ */
+export function buildCloseOps(
+  spec: Spec | null,
+  ids: string[],
+  pinnedIds: ReadonlySet<string>
+): { ops: PatchOp[]; closed: string[]; empty: boolean } {
+  if (!spec?.root || !spec.elements[spec.root])
+    return { ops: [], closed: [], empty: false }
+  const root = spec.root
+  const children = [...(spec.elements[root].children ?? [])]
+  const closed = children.filter(
+    id => ids.includes(id) && !pinnedIds.has(id) && id !== HEADER_ID
+  )
+  const ops: PatchOp[] = []
+  // Slots first, highest index first so earlier indices stay valid; then elements.
+  const slots = closed.map(id => children.indexOf(id)).sort((x, y) => y - x)
+  for (const i of slots)
+    ops.push({ op: 'remove', path: `/elements/${root}/children/${i}` })
+  for (const id of closed)
+    ops.push({ op: 'remove', path: `/elements/${esc(id)}` })
+  assertPinnedUntouched(ops, children, root, pinnedIds)
+  const remaining = children.filter(
+    id => id !== HEADER_ID && !closed.includes(id)
+  )
+  return { ops, closed, empty: closed.length > 0 && remaining.length === 0 }
+}

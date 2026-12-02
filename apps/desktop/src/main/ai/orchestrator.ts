@@ -1,7 +1,8 @@
 /** System 2 analyst turn: tools → note → reply → candidates → System 1 router → patch. */
-import type { Spec } from '@json-render/core'
+import { applySpecPatch, type Spec } from '@json-render/core'
 
 import type {
+  ActiveDomain,
   AnalystEvent,
   AnalystRequest,
   LayoutDecisionInput,
@@ -14,23 +15,26 @@ import {
   elementForNote,
 } from 'shared/candidates'
 import { routeLayout } from './decisionRouter'
-import { HEADER_ID, MAX_WIDGETS } from './layoutPatch'
+import { buildCloseOps, HEADER_ID, MAX_WIDGETS } from './layoutPatch'
 import { type AnalystConversation, getProvider, LlmRefusal } from './llm'
 import { callPython } from './python'
 import { unverifiedFigures } from './numberGuard'
-import { makeTools, type TurnCollector } from './tools'
+import { type CanvasCard, makeTools, type TurnCollector } from './tools'
 
-const SYSTEM_PROMPT = `You are the analyst in a personal macro research terminal (US, Euro area, France, Germany).
+const SYSTEM_PROMPT = `You are the analyst in a personal research terminal: macro (US, Euro area, France, Germany) and individual companies.
 The user asks questions; you answer by registering data artifacts with your tools. Each artifact becomes a card on the user's Research Canvas, chosen and laid out by a separate router.
 
 Hard rules:
 - Every number you state must appear verbatim in a tool result's summary_stats or provenance. Never compute, convert, round or estimate numbers yourself; all arithmetic happens in Python. If you want a derived figure (a spread, a YoY rate, a change), request it with the right tool or transform.
 - Never invent data. If a tool reports a series or region as unavailable (some Euro-area sources can be down), say so plainly and work with what is available.
 - Tools return summaries only, never raw arrays; that is intentional.
+- If a summary is flagged partial or has notes (missing years, approximations), say so in your reply instead of presenting the result as complete.
 
 How to work:
 1. Pick the artifacts that answer the question. Lead with 2-4 KPIs (build_kpi) for the headline figures when the question is about the current state; then build_timeseries for trends (group comparable units, at most 6 series), build_yield_curves for curves, build_snapshot for cross-country comparisons, build_regime for a growth/inflation/liquidity read, build_spread for differentials. Call independent tools in parallel.
+   For companies: company_profile to check a ticker; build_statement for statements (free cash flow is on the cashflow statement); build_health for quality, leverage, coverage and growth; build_dcf for valuation. US tickers are plain (MSFT); European ones use Yahoo suffixes (MC.PA, SAP.DE, ASML.AS, NESN.SW, ULVR.L). Python chooses every DCF input; pass wacc, terminal_growth or growth only when the user stated that rate, unchanged. Company and macro tools can be combined.
 2. Then call write_analyst_note once: 2-4 thesis bullets, 1-3 risks, citations = the artifact_ids you relied on.
+Canvas: each user message ends with the cards currently on the canvas (id · card · title · pinned). When the user asks to close, clear or tidy cards, call close_cards with their ids (or allUnpinned: true for "close everything"); no note is needed for a pure close request. Never try to close pinned cards: say which pinned cards you kept and that the user can unpin them or use their ✕. To close cards and show new ones in the same request, call close_cards and the data tools in the same turn.
 3. Finally reply in 2-4 sentences of plain text summarising the answer and naming the cards you built. The rail shows raw text, so use no markdown at all (no **bold**, headings, bullet lists or tables).
 
 Series keys you can use (key · label · region · unit · frequency):
@@ -50,6 +54,19 @@ const KIND_ORDER: Record<string, number> = {
   timeseries: 2,
   yield_curve: 3,
   table: 4,
+  health: 5,
+  statement: 6,
+  dcf: 7,
+}
+
+const COMPANY_KINDS = new Set(['statement', 'health', 'dcf'])
+
+/** Router domain from the kinds of artifacts a turn produced (design §7). */
+export function domainOf(kinds: string[]): ActiveDomain {
+  const company = kinds.some(k => COMPANY_KINDS.has(k))
+  const macro = kinds.some(k => !COMPANY_KINDS.has(k))
+  if (company && macro) return 'mixed'
+  return company ? 'company' : 'macro'
 }
 
 let conversation: AnalystConversation | null = null
@@ -95,7 +112,41 @@ function describeCall(name: string, input: unknown): string {
   if (name === 'build_snapshot')
     return `snapshot ${(i.regions as string[]).join(', ')}`
   if (name === 'build_regime') return `regime ${i.region}`
+  if (name === 'build_statement') return `${i.statement} statement ${i.ticker}`
+  if (name === 'build_health') return `health ${i.ticker}`
+  if (name === 'build_dcf') {
+    const o = (['wacc', 'terminal_growth', 'growth'] as const)
+      .filter(k => i[k] != null)
+      .map(k => `${k} ${i[k]}%`)
+    return `DCF ${i.ticker}${o.length ? ` (${o.join(', ')})` : ''}`
+  }
+  if (name === 'company_profile') return `profile ${i.ticker}`
   return name.replace(/_/g, ' ')
+}
+
+function canvasCards(spec: Spec | null, pinned: Set<string>): CanvasCard[] {
+  if (!spec?.root || !spec.elements[spec.root]) return []
+  return (spec.elements[spec.root].children ?? [])
+    .filter(id => id !== HEADER_ID && spec.elements[id])
+    .map(id => {
+      const el = spec.elements[id]
+      const p = el.props as Record<string, unknown>
+      return {
+        id,
+        type: el.type,
+        title: String(p.title ?? p.label ?? id),
+        pinned: pinned.has(id),
+      }
+    })
+}
+
+/** Appended to the user's message so the model can name cards (design §6). */
+function canvasListing(cards: CanvasCard[]): string {
+  if (cards.length === 0) return '\n\n[Canvas: empty]'
+  const lines = cards.map(
+    c => `${c.id} · ${c.type} · "${c.title}"${c.pinned ? ' · pinned' : ''}`
+  )
+  return `\n\n[Canvas now: id · card · title · pinned]\n${lines.join('\n')}`
 }
 
 function existingWidgets(
@@ -130,7 +181,13 @@ export async function runAnalystTurn(
       message: 'The analyst is still working on the previous question.',
     })
   busy = true
-  collector = { artifacts: [], note: null }
+  const pinned = new Set(req.canvas.pinnedIds)
+  collector = {
+    artifacts: [],
+    note: null,
+    canvas: canvasCards(req.canvas.spec, pinned),
+    close: [],
+  }
   const callStarts = new Map<string, number>()
 
   try {
@@ -142,37 +199,44 @@ export async function runAnalystTurn(
       text: 'analyst: reading the question',
     })
     const convo = await getConversation()
-    const { text: reply } = await convo.send(req.text, {
-      onText: delta => emit({ turnId, type: 'text', delta }),
-      onToolStart: (id, name, input) => {
-        callStarts.set(id, Date.now())
-        emit({
-          turnId,
-          type: 'status',
-          id,
-          state: 'running',
-          text: `${describeCall(name, input)} …`,
-        })
-      },
-      onToolEnd: (id, ok, detail) => {
-        const ms = Date.now() - (callStarts.get(id) ?? Date.now())
-        let text = detail.slice(0, 140)
-        if (ok && detail.startsWith('{')) {
-          const a = JSON.parse(detail) as ArtifactSummary
-          const missing = (a.summary_stats as { unavailable?: unknown[] })
-            .unavailable?.length
-          text = `${a.artifact_id} · ${a.title}${missing ? ` · ${missing} unavailable` : ''} (python)`
-        }
-        emit({
-          turnId,
-          type: 'status',
-          id,
-          state: ok ? 'done' : 'warn',
-          text,
-          ms,
-        })
-      },
-    })
+    const { text: reply } = await convo.send(
+      req.text + canvasListing(collector.canvas ?? []),
+      {
+        onText: delta => emit({ turnId, type: 'text', delta }),
+        onToolStart: (id, name, input) => {
+          callStarts.set(id, Date.now())
+          emit({
+            turnId,
+            type: 'status',
+            id,
+            state: 'running',
+            text: `${describeCall(name, input)} …`,
+          })
+        },
+        onToolEnd: (id, ok, detail) => {
+          const ms = Date.now() - (callStarts.get(id) ?? Date.now())
+          let text = detail.slice(0, 140)
+          // Only artifact tools return an ArtifactSummary; close_cards and
+          // company_profile return other JSON and keep the raw detail.
+          const parsed =
+            ok && detail.startsWith('{') ? JSON.parse(detail) : null
+          if (parsed?.artifact_id && parsed.summary_stats) {
+            const a = parsed as ArtifactSummary
+            const missing = (a.summary_stats as { unavailable?: unknown[] })
+              .unavailable?.length
+            text = `${a.artifact_id} · ${a.title}${missing ? ` · ${missing} unavailable` : ''} (python)`
+          }
+          emit({
+            turnId,
+            type: 'status',
+            id,
+            state: ok ? 'done' : 'warn',
+            text,
+            ms,
+          })
+        },
+      }
+    )
     emit({
       turnId,
       type: 'status',
@@ -192,6 +256,29 @@ export async function runAnalystTurn(
         text: `unverified figures in reply: ${unverified.join(', ')}`,
       })
     sessionArtifacts.push(...collector.artifacts)
+
+    // Close requested cards first (deterministic ops, pinned protected), then route
+    // any new cards against the post-close canvas so both patches apply in order.
+    let spec = req.canvas.spec
+    if (collector.close?.length) {
+      const close = buildCloseOps(spec, collector.close, pinned)
+      if (close.ops.length) {
+        let next = structuredClone(spec ?? { root: '', elements: {} })
+        for (const op of close.ops)
+          next = applySpecPatch(
+            next,
+            op as Parameters<typeof applySpecPatch>[1]
+          )
+        spec = close.empty ? null : next
+        emit({
+          turnId,
+          type: 'canvas',
+          ops: close.ops,
+          closedIds: close.closed,
+          empty: close.empty,
+        })
+      }
+    }
 
     // Candidates: one per artifact (KPIs first), the note last.
     const artifacts = [...collector.artifacts].sort(
@@ -237,22 +324,21 @@ export async function runAnalystTurn(
       state: 'running',
       text: 'router: composing layout …',
     })
-    const pinned = new Set(req.canvas.pinnedIds)
-    const existing = existingWidgets(req.canvas.spec, pinned)
+    const existing = existingWidgets(spec, pinned)
     const regime = artifacts.find(a => a.kind === 'regime')?.summary_stats as
       | Record<string, string>
       | undefined
     const result = await routeLayout(
       {
         userQuery: req.text,
-        activeDomain: 'macro',
+        activeDomain: domainOf(artifacts.map(a => a.kind)),
         pinnedWidgetIds: [...pinned],
         existingWidgets: existing,
         availableSlots: MAX_WIDGETS - existing.filter(w => w.pinned).length,
         candidates,
       },
       {
-        spec: req.canvas.spec,
+        spec,
         candidates: new Map(elements.map(e => [e.id, e])),
         header: {
           title: collector.note?.title ?? req.text.slice(0, 80),

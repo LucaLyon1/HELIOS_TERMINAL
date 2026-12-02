@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { CandidateElement } from 'shared/candidates'
 import {
+  buildCloseOps,
   buildLayoutPatch,
   CANVAS_ROOT,
   HEADER_ID,
@@ -138,5 +139,60 @@ describe('buildLayoutPatch', () => {
     const s = apply(spec, ops)
     expect(childrenOf(s).filter(id => id === HEADER_ID)).toHaveLength(1)
     expect(s.elements[HEADER_ID].props).toEqual({ title: 'new' })
+  })
+})
+
+describe('buildCloseOps', () => {
+  const ids = ['a', 'b', 'c', 'd']
+
+  it('closes exactly the named cards and keeps the order of the rest', () => {
+    const spec = canvas(ids)
+    const { ops, closed, empty } = buildCloseOps(spec, ['b', 'd'], new Set())
+    const next = apply(spec, ops)
+    expect(closed).toEqual(['b', 'd'])
+    expect(childrenOf(next)).toEqual([HEADER_ID, 'a', 'c'])
+    expect(next.elements.b).toBeUndefined()
+    expect(empty).toBe(false)
+  })
+
+  it('close all unpinned keeps the pinned card', () => {
+    const spec = canvas(ids)
+    const { ops, closed, empty } = buildCloseOps(spec, ids, new Set(['c']))
+    expect(closed).toEqual(['a', 'b', 'd'])
+    expect(childrenOf(apply(spec, ops))).toEqual([HEADER_ID, 'c'])
+    expect(empty).toBe(false)
+  })
+
+  it('reports empty when nothing remains', () => {
+    const { closed, empty } = buildCloseOps(canvas(ids), ids, new Set())
+    expect(closed).toEqual(ids)
+    expect(empty).toBe(true)
+  })
+
+  it('ignores pinned and unknown ids and never closes the header', () => {
+    const spec = canvas(ids)
+    const { ops, closed } = buildCloseOps(
+      spec,
+      ['a', 'zzz', HEADER_ID],
+      new Set(['a'])
+    )
+    expect(ops).toEqual([])
+    expect(closed).toEqual([])
+  })
+
+  it('close then add: both patches apply in order on the renderer side', () => {
+    const spec = canvas(ids)
+    const pinned = new Set(['c'])
+    const close = buildCloseOps(spec, ids, pinned)
+    const afterClose = apply(spec, close.ops)
+    const add = buildLayoutPatch({
+      spec: afterClose,
+      pinnedIds: pinned,
+      mode: 'patch',
+      selected: [card('health')],
+      header,
+    })
+    const final = apply(afterClose, add.ops)
+    expect(childrenOf(final)).toEqual([HEADER_ID, 'c', 'health'])
   })
 })

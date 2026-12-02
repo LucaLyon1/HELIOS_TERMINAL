@@ -57,6 +57,10 @@ export const canvasStore = {
       workspaceName: name,
     })
   },
+  /** Back to the empty canvas (the analyst closed every card; nothing was pinned). */
+  clear() {
+    set({ spec: null, pinned: new Set(), newIds: new Set(), composing: false })
+  },
   setWorkspaceName(workspaceName: string) {
     set({ workspaceName })
   },

@@ -63,7 +63,7 @@ export function Composer({
               send(text)
             }
           }}
-          placeholder="Ask about US vs Eurozone macro…"
+          placeholder="Ask about macro or a company (MSFT, SAP.DE)…"
           rows={2}
           value={text}
         />

@@ -50,6 +50,8 @@ function onEvent(e: AnalystEvent) {
       return update(e.turnId, t => ({ ...t, answer: t.answer + e.delta }))
     case 'artifacts':
       return update(e.turnId, t => ({ ...t, artifacts: e.items }))
+    case 'canvas':
+      return e.empty ? canvasStore.clear() : canvasStore.applyPatch(e.ops, [])
     case 'layout':
       return canvasStore.applyPatch(e.decision.layoutPatch, e.newIds)
     case 'done':

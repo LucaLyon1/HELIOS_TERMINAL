@@ -66,6 +66,10 @@ export function registerAnalystIpc(): void {
         console.log(
           `${tag} layout ${e.decision.routerBackend} ${e.decision.mode} ${e.decision.layoutPatch.length} ops`
         )
+      else if (e.type === 'canvas')
+        console.log(
+          `${tag} canvas closed ${e.closedIds.length}${e.empty ? ' (empty)' : ''}`
+        )
       else if (e.type === 'done')
         console.log(`${tag} done in ${e.ms} ms, reply ${replyChars} chars`)
       else if (e.type === 'error') console.log(`${tag} error: ${e.message}`)

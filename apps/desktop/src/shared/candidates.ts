@@ -119,6 +119,35 @@ export function elementForArtifact(a: ArtifactSummary): CandidateElement {
           span: 2,
         },
       }
+    // Company cards: thin props, the body reads rows/metrics/grid from the artifact.
+    case 'statement':
+      return {
+        id,
+        type: 'FinancialStatementTable',
+        props: {
+          artifactId: a.artifact_id,
+          title: a.title,
+          statement: s.statement,
+          span: 2,
+        },
+      }
+    case 'health':
+      return {
+        id,
+        type: 'CompanyHealthScorecard',
+        props: { artifactId: a.artifact_id, title: a.title, span: 1 },
+      }
+    case 'dcf':
+      return {
+        id,
+        type: 'DCFMatrixCard',
+        props: {
+          artifactId: a.artifact_id,
+          ticker: s.ticker,
+          title: a.title,
+          span: 2,
+        },
+      }
   }
 }
 

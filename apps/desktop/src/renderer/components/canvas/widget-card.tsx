@@ -70,6 +70,11 @@ export function WidgetCard(p: WidgetCardProps) {
 
   const prov = artifact.status === 'ready' ? artifact.artifact.provenance : []
   const stale = prov.some(x => x.stale)
+  // Company artifacts (Phase 2) carry a completeness flag and notes in their summary.
+  const stats =
+    artifact.status === 'ready' ? artifact.artifact.summary_stats : {}
+  const partial = stats.partial === true
+  const notes = Array.isArray(stats.notes) ? (stats.notes as string[]) : []
   const footer =
     prov.length > 0
       ? [...new Set(prov.map(x => x.text))].join('  ·  ')
@@ -169,6 +174,18 @@ export function WidgetCard(p: WidgetCardProps) {
               {x.stale && <span className="ml-1 text-amber">STALE</span>}
             </div>
           ))}
+          {notes.length > 0 && (
+            <div className="mt-2 border-t border-line pt-2">
+              <div className="text-text-lo uppercase">Notes</div>
+              <ul className="mt-1 flex flex-col gap-0.5">
+                {notes.map(n => (
+                  <li className="whitespace-normal" key={n}>
+                    · {n}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </div>
       )}
 
@@ -187,6 +204,14 @@ export function WidgetCard(p: WidgetCardProps) {
         {stale && (
           <span className="rounded-sm border border-amber px-1 font-mono text-micro text-amber">
             STALE
+          </span>
+        )}
+        {partial && (
+          <span
+            className="rounded-sm border border-amber px-1 font-mono text-micro text-amber"
+            title={notes.join('\n')}
+          >
+            PARTIAL
           </span>
         )}
       </footer>

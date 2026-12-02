@@ -14,6 +14,9 @@ export type ArtifactKind =
   | 'kpi'
   | 'table'
   | 'regime'
+  | 'statement'
+  | 'health'
+  | 'dcf'
 
 /** What the LLM and the router may see: no arrays (Prepared Data Handle pattern). */
 export interface ArtifactSummary {

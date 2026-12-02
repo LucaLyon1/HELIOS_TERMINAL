@@ -116,6 +116,35 @@ export const catalog = defineCatalog(schema, {
       description:
         'Use for cross-country comparisons (US vs Eurozone vs France vs Germany CPI/GDP/Unemployment).',
     },
+    FinancialStatementTable: {
+      props: z.object({
+        artifactId: z.string(),
+        title: z.string(),
+        statement: z.enum(['income', 'balance', 'cashflow']),
+        span: span3,
+      }),
+      description:
+        'Use for a company annual statement (income, balance sheet or cash flow): line items × fiscal years with a YoY column. Rows come from the statement artifact.',
+    },
+    CompanyHealthScorecard: {
+      props: z.object({
+        artifactId: z.string(),
+        title: z.string(),
+        span: span2,
+      }),
+      description:
+        'Use for a company financial-health read: ROIC, FCF margin, leverage, interest coverage and growth rates, each with a 1–5 score band from the health artifact.',
+    },
+    DCFMatrixCard: {
+      props: z.object({
+        artifactId: z.string(),
+        ticker: z.string(),
+        title: z.string(),
+        span: span2,
+      }),
+      description:
+        'Use for a company DCF valuation: WACC × terminal-growth sensitivity grid with sliders; values are recomputed by Python.',
+    },
     AnalystNoteCard: {
       props: z.object({
         title: z.string(),

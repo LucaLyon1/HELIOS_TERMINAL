@@ -78,6 +78,14 @@ export type AnalystEvent =
       decision: LayoutDecisionOutput
       newIds: string[]
     }
+  | {
+      turnId: string
+      type: 'canvas'
+      /** Close ops from close_cards (pinned never touched); empty → empty state. */
+      ops: PatchOp[]
+      closedIds: string[]
+      empty: boolean
+    }
   | { turnId: string; type: 'done'; ms: number }
   | { turnId: string; type: 'error'; message: string }
 

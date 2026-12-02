@@ -32,6 +32,9 @@ const CARD_LABEL: Record<string, string> = {
   YieldCurveCard: 'yield curve chart',
   MacroRegimeMatrixCard: 'macro regime matrix',
   DataTableCard: 'comparison table',
+  FinancialStatementTable: 'company financial statement table',
+  CompanyHealthScorecard: 'company financial health scorecard',
+  DCFMatrixCard: 'DCF valuation sensitivity grid',
   AnalystNoteCard: 'analyst takeaways note',
 }
 
@@ -41,6 +44,30 @@ const CARD_LABEL: Record<string, string> = {
  * scored 0.16; off-topic controls 0.00-0.08), so cards are kept above a 0.10 floor.
  */
 const KEEP_FLOOR = 0.1
+/**
+ * Company cards are built one per explicit tool call, so the analyst already chose
+ * them; Laya's floor (calibrated on macro cards) dropped a requested cash-flow
+ * statement in the Phase 2 DoD run (DECISIONS.md, 2026-12-02).
+ */
+const ALWAYS_KEEP = new Set([
+  'FinancialStatementTable',
+  'CompanyHealthScorecard',
+  'DCFMatrixCard',
+])
+
+/** Candidates Laya keeps: above the floor, company cards, else the top 3. */
+export function keepCandidates(
+  scored: Array<{ id: string; type: string; p: number }>
+): string[] {
+  const selected = scored
+    .filter(x => x.p >= KEEP_FLOOR || ALWAYS_KEEP.has(x.type))
+    .map(x => x.id)
+  if (selected.length > 0) return selected
+  return [...scored]
+    .sort((a, b) => b.p - a.p)
+    .slice(0, 3)
+    .map(x => x.id)
+}
 const MODE_QUESTION = {
   type: 'choice' as const,
   instructions: 'Does the user ask to reset or clear the workspace?',
@@ -72,16 +99,13 @@ async function withLaya(
     string,
     { choice?: string; noul?: number; answer_confidence: number }
   >
-  const p = input.candidates.map((c, i) => ({
-    id: c.candidateId,
-    p: answers[`c${i}`].noul ?? 0,
-  }))
-  let selected = p.filter(x => x.p >= KEEP_FLOOR).map(x => x.id)
-  if (selected.length === 0)
-    selected = [...p]
-      .sort((a, b) => b.p - a.p)
-      .slice(0, 3)
-      .map(x => x.id)
+  const selected = keepCandidates(
+    input.candidates.map((c, i) => ({
+      id: c.candidateId,
+      type: c.componentType,
+      p: answers[`c${i}`].noul ?? 0,
+    }))
+  )
   const confs = Object.values(answers).map(a => a.answer_confidence)
   // Laya misses some explicit resets ("start over: switch to …" scored 0.53 'no'); the rule catches them.
   const reset = answers.mode.choice === 'yes' || RESET.test(input.userQuery)

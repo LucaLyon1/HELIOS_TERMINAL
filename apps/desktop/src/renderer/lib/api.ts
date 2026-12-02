@@ -1,5 +1,5 @@
 /** FastAPI client. The base URL comes from the main process (dynamic port). */
-import type { Artifact } from './types'
+import type { Artifact, DcfGrid } from './types'
 
 export class ApiError extends Error {
   constructor(
@@ -68,4 +68,15 @@ export function fetchArtifact(id: string): Promise<Artifact> {
     artifactCache.set(id, pending)
   }
   return pending
+}
+
+/** DCF slider recompute (percent values); returns a new grid, no artifact. */
+export function recomputeDcf(
+  ticker: string,
+  inputs: { wacc: number; terminal_growth: number; growth: number }
+): Promise<DcfGrid> {
+  return postJson<DcfGrid>(
+    `/api/equity/${encodeURIComponent(ticker)}/dcf/recompute`,
+    inputs
+  )
 }

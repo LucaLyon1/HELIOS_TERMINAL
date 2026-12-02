@@ -32,6 +32,11 @@ export async function buildDemoSpec(): Promise<Spec> {
     getJson('/api/macro/yield-curves?regions=US&regions=EA'),
     postJson('/api/macro/spread', { a: 'us_10y', b: 'us_2y', lookback: '10Y' }),
     getJson('/api/macro/snapshot'),
+    // Company cards (Phase 2): SEC filer, partial yfinance company, DCF.
+    getJson('/api/equity/MSFT/statement/cashflow'),
+    getJson('/api/equity/AAPL/health'),
+    getJson('/api/equity/SAP.DE/health'),
+    getJson('/api/equity/MSFT/dcf'),
   ]
   const settled = await Promise.allSettled(requests)
   const artifacts = settled.flatMap(r =>

@@ -11,6 +11,8 @@ const MODULE_CHIPS = [
   { label: 'PORTFOLIO', phase: 3 },
   { label: 'NEWS', phase: 4 },
 ]
+/** Modules built so far (Phase 2: company analysis). */
+const LIVE_PHASE = 2
 
 /** Fixed Zone B: Analyst Rail (DESIGN §5). */
 export function AnalystRail({ connected }: { connected: boolean }) {
@@ -32,16 +34,20 @@ export function AnalystRail({ connected }: { connected: boolean }) {
       <div className="flex gap-2 border-b border-line p-3">
         {MODULE_CHIPS.map(({ label, phase }) => (
           <button
-            aria-pressed={phase === 1}
+            aria-pressed={phase <= LIVE_PHASE}
             className={cn(
               'h-6 rounded-sm border px-2 font-mono text-micro uppercase disabled:opacity-40',
-              phase === 1
+              phase <= LIVE_PHASE
                 ? 'border-cyan-dim bg-bg-3 text-cyan'
                 : 'border-line-strong text-text-mid'
             )}
-            disabled={phase !== 1}
+            disabled={phase > LIVE_PHASE}
             key={label}
-            title={phase === 1 ? 'Macro module' : `Phase ${phase}`}
+            title={
+              phase <= LIVE_PHASE
+                ? `${label.toLowerCase()} module`
+                : `Phase ${phase}`
+            }
             type="button"
           >
             {label}
