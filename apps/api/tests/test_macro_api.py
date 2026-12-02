@@ -22,11 +22,19 @@ def test_pulse_items_are_formatted_and_sourced(fake_providers):
 
 
 def test_pulse_reports_unavailable_item_without_failing(fake_providers):
-    fake_providers["down"].add("dbnomics")
+    fake_providers["down"] |= {"dbnomics", "ecb"}  # every Euro AAA curve source
     items = {i["key"]: i for i in client.get("/api/macro/pulse").json()}
     assert items["ea_aaa_10y"]["error"]
     assert items["ea_aaa_10y"]["value_formatted"] is None
     assert items["spx"]["error"] is None
+
+
+def test_dbnomics_outage_falls_back_to_official_apis(fake_providers):
+    fake_providers["down"].add("dbnomics")
+    curve = client.get("/api/macro/kpi/ea_aaa_10y").json()["summary_stats"]
+    assert curve["provenanceText"].startswith("ECB · YC/B.U2.EUR.4F.G_N_A.SV_C_YM.SR_10Y · as of ")
+    hicp = client.get("/api/macro/kpi/fr_hicp_yoy").json()["summary_stats"]
+    assert hicp["provenanceText"].startswith("Eurostat · prc_hicp_minr/M.RCH_A.TOTAL.FR · as of ")
 
 
 def test_cache_serves_second_request_without_refetch(fake_providers):
@@ -61,8 +69,15 @@ def test_timeseries_artifact_summary_then_arrays(fake_providers):
     assert 55 <= len(full["data"]["series"][0]["points"]) <= 61  # ~5Y of monthly points
 
 
+def test_yield_curve_title_names_only_drawn_regions(fake_providers):
+    fake_providers["down"] |= {"dbnomics", "ecb"}  # every Euro AAA curve source
+    body = client.get("/api/macro/yield-curves", params=[("regions", "US"), ("regions", "EA")]).json()
+    assert body["title"] == "US Treasury yield curves: today vs 1Y ago"
+    assert body["summary_stats"]["unavailable"][0]["region"] == "EA"
+
+
 def test_timeseries_partial_outage_is_reported(fake_providers):
-    fake_providers["down"].add("dbnomics")
+    fake_providers["down"] |= {"dbnomics", "ecb"}  # every Euro AAA curve source
     res = client.post("/api/macro/timeseries", json={
         "title": "t", "series": [{"key": "us_10y"}, {"key": "ea_aaa_10y"}]})
     assert res.status_code == 200
@@ -78,6 +93,7 @@ def test_spread_in_bp_and_yield_curves(fake_providers):
     assert curves["kind"] == "yield_curve"
     assert set(curves["summary_stats"]) == {"US", "EA"}
     assert curves["summary_stats"]["US"]["2s10s"].endswith("bp")
+    assert curves["summary_stats"]["US"]["date_label"] == "27 Nov 2026"
     full = client.get(f"/api/artifacts/{curves['artifact_id']}").json()
     assert [c["which"] for c in full["data"]["curves"]] == ["current", "1Y ago", "current", "1Y ago"]
 
@@ -87,6 +103,7 @@ def test_snapshot_and_regime(fake_providers):
     rows = snap["summary_stats"]["rows"]
     assert [r["region"] for r in rows] == ["United States", "Euro area", "France", "Germany"]
     assert rows[3]["yield_10y"] == "—"  # no Bund in the registry
+    assert snap["summary_stats"]["columns"][0] == {"key": "region", "label": "Region", "align": "left"}
 
     regime = client.get("/api/macro/regime/US").json()["summary_stats"]
     assert regime["regime"] in {"Goldilocks", "Reflation", "Stagflation", "Deflation"}

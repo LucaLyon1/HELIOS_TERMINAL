@@ -151,6 +151,7 @@ def build_yield_curves(regions: list[str]) -> ArtifactSummary:
         region_stats = {
             "label": label,
             "as_of": frame.index[-1].date().isoformat(),
+            "date_label": fmt.card_date(frame.index[-1].date()),
             "10Y": fmt.pct_level(float(now["10Y"])),
             "2s10s": fmt.bp(float(now["10Y"] - now["2Y"]) * 100),
         }
@@ -158,6 +159,7 @@ def build_yield_curves(regions: list[str]) -> ArtifactSummary:
             p = past.iloc[-1]
             region_stats |= {
                 "compare_date": past.index[-1].date().isoformat(),
+                "compare_date_label": fmt.card_date(past.index[-1].date()),
                 "2s10s_1y_ago": fmt.bp(float(p["10Y"] - p["2Y"]) * 100),
                 "10Y_change_1y": fmt.bp(float(now["10Y"] - p["10Y"]) * 100),
             }
@@ -167,7 +169,8 @@ def build_yield_curves(regions: list[str]) -> ArtifactSummary:
         raise SeriesUnavailable("; ".join(u["error"] for u in unavailable))
     if unavailable:
         stats["unavailable"] = unavailable
-    title = " vs ".join(CURVES[r][0] for r in regions) + " yield curves: today vs 1Y ago"
+    drawn = [r for r in regions if r in stats]  # title only names curves actually present
+    title = " vs ".join(CURVES[r][0] for r in drawn) + " yield curves: today vs 1Y ago"
     return register("yield_curve", title, stats, prov, {"tenors": list(TENORS), "curves": curves})
 
 
@@ -211,7 +214,7 @@ def build_snapshot(regions: list[str], metrics: list[str]) -> ArtifactSummary:
         rows.append(row)
         raw.append(raw_row)
         as_of.append(asof_row)
-    stats = {"rows": rows, "as_of": dict(zip(regions, as_of, strict=True))}
+    stats = {"columns": columns, "rows": rows, "as_of": dict(zip(regions, as_of, strict=True))}
     if missing:
         stats["unavailable"] = missing
     title = "Cross-country snapshot: " + ", ".join(SNAPSHOT_METRICS[m][0] for m in metrics)

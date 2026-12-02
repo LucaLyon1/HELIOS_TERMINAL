@@ -13,7 +13,7 @@ from pydantic import BaseModel
 
 from app.core.db import connect, ensure_schema, write_lock
 
-ArtifactKind = Literal["timeseries", "yield_curve", "kpi", "table", "regime"]
+ArtifactKind = Literal["timeseries", "yield_curve", "kpi", "table", "regime", "statement", "health", "dcf"]
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS artifacts (

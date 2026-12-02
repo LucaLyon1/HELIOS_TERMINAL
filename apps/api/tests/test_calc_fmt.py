@@ -81,3 +81,14 @@ def test_formatters_follow_design_conventions():
         fmt.provenance("DBnomics", "ECB/ICP/M.U2.N.000000.3.ANR", pd.Timestamp("2026-11-14").date())
         == "DBnomics · ECB/ICP/M.U2.N.000000.3.ANR · as of 2026-11-14"
     )
+
+
+def test_money_price_multiple():
+    assert fmt.money(245.12e9, "USD") == "$245.1B"
+    assert fmt.money(34.2e9, "EUR") == "€34.2B"
+    assert fmt.money(-1.25e9, "USD") == "−$1.2B"
+    assert fmt.money(3.4e9, "CHF") == "CHF 3.4B"
+    assert fmt.price(13.6, "USD") == "$13.60"
+    assert fmt.price(1398.4, "EUR") == "€1,398.40"
+    assert fmt.multiple(1.234) == "1.2×"
+    assert fmt.multiple(-0.44) == "−0.4×"

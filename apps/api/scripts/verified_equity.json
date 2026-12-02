@@ -1,0 +1,1088 @@
+{
+  "generated_at": "2026-12-02T10:57:03+00:00",
+  "edgar_identity": true,
+  "tickers": {
+    "MSFT": {
+      "status": "ok",
+      "source": "SEC EDGAR",
+      "currency": "USD",
+      "fiscal_years": [
+        2021,
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ],
+      "period_end": "2026-06-30",
+      "missing": {},
+      "notes": [],
+      "cross_check": [
+        {
+          "item": "revenue",
+          "ours": 331839000000.0,
+          "edgartools": 331839000000.0,
+          "diff": 0.0,
+          "ok": true
+        },
+        {
+          "item": "net_income",
+          "ours": 133749000000.0,
+          "edgartools": 133749000000.0,
+          "diff": 0.0,
+          "ok": true
+        },
+        {
+          "item": "operating_cash_flow",
+          "ours": 182935000000.0,
+          "edgartools": 182935000000.0,
+          "diff": 0.0,
+          "ok": true
+        }
+      ]
+    },
+    "AAPL": {
+      "status": "ok",
+      "source": "SEC EDGAR",
+      "currency": "USD",
+      "fiscal_years": [
+        2021,
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ],
+      "period_end": "2026-09-26",
+      "missing": {},
+      "notes": [],
+      "cross_check": [
+        {
+          "item": "revenue",
+          "ours": 478834000000.0,
+          "edgartools": 478834000000.0,
+          "diff": 0.0,
+          "ok": true
+        },
+        {
+          "item": "net_income",
+          "ours": 132175000000.0,
+          "edgartools": 132175000000.0,
+          "diff": 0.0,
+          "ok": true
+        },
+        {
+          "item": "operating_cash_flow",
+          "ours": 145097000000.0,
+          "edgartools": 145097000000.0,
+          "diff": 0.0,
+          "ok": true
+        }
+      ]
+    },
+    "NVDA": {
+      "status": "ok",
+      "source": "SEC EDGAR",
+      "currency": "USD",
+      "fiscal_years": [
+        2021,
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ],
+      "period_end": "2026-01-25",
+      "missing": {
+        "FY2021": [
+          "capex",
+          "free_cash_flow"
+        ]
+      },
+      "notes": [
+        "FY2021: missing capex, free_cash_flow"
+      ],
+      "cross_check": [
+        {
+          "item": "revenue",
+          "ours": 215938000000.0,
+          "edgartools": 215938000000.0,
+          "diff": 0.0,
+          "ok": true
+        },
+        {
+          "item": "net_income",
+          "ours": 120067000000.0,
+          "edgartools": 120067000000.0,
+          "diff": 0.0,
+          "ok": true
+        },
+        {
+          "item": "operating_cash_flow",
+          "ours": 102718000000.0,
+          "edgartools": 102718000000.0,
+          "diff": 0.0,
+          "ok": true
+        }
+      ]
+    },
+    "AMZN": {
+      "status": "ok",
+      "source": "SEC EDGAR",
+      "currency": "USD",
+      "fiscal_years": [
+        2020,
+        2021,
+        2022,
+        2023,
+        2024,
+        2025
+      ],
+      "period_end": "2025-12-31",
+      "missing": {},
+      "notes": [],
+      "cross_check": [
+        {
+          "item": "revenue",
+          "ours": 716924000000.0,
+          "edgartools": 716924000000.0,
+          "diff": 0.0,
+          "ok": true
+        },
+        {
+          "item": "net_income",
+          "ours": 77670000000.0,
+          "edgartools": 77670000000.0,
+          "diff": 0.0,
+          "ok": true
+        },
+        {
+          "item": "operating_cash_flow",
+          "ours": 139514000000.0,
+          "edgartools": 139514000000.0,
+          "diff": 0.0,
+          "ok": true
+        }
+      ]
+    },
+    "GOOGL": {
+      "status": "ok",
+      "source": "SEC EDGAR",
+      "currency": "USD",
+      "fiscal_years": [
+        2020,
+        2021,
+        2022,
+        2023,
+        2024,
+        2025
+      ],
+      "period_end": "2025-12-31",
+      "missing": {
+        "FY2020": [
+          "diluted_shares",
+          "d_and_a"
+        ],
+        "FY2021": [
+          "diluted_shares"
+        ]
+      },
+      "notes": [
+        "FY2020: missing diluted_shares, d_and_a",
+        "FY2021: missing diluted_shares"
+      ],
+      "cross_check": [
+        {
+          "item": "revenue",
+          "ours": 402836000000.0,
+          "edgartools": 402836000000.0,
+          "diff": 0.0,
+          "ok": true
+        },
+        {
+          "item": "net_income",
+          "ours": 132170000000.0,
+          "edgartools": 132170000000.0,
+          "diff": 0.0,
+          "ok": true
+        },
+        {
+          "item": "operating_cash_flow",
+          "ours": 164713000000.0,
+          "edgartools": 164713000000.0,
+          "diff": 0.0,
+          "ok": true
+        }
+      ]
+    },
+    "KO": {
+      "status": "ok",
+      "source": "SEC EDGAR",
+      "currency": "USD",
+      "fiscal_years": [
+        2020,
+        2021,
+        2022,
+        2023,
+        2024,
+        2025
+      ],
+      "period_end": "2025-12-31",
+      "missing": {},
+      "notes": [
+        "total debt includes lease obligations (no separate debt figure reported)"
+      ],
+      "cross_check": [
+        {
+          "item": "revenue",
+          "ours": 47941000000.0,
+          "edgartools": 47941000000.0,
+          "diff": 0.0,
+          "ok": true
+        },
+        {
+          "item": "net_income",
+          "ours": 13107000000.0,
+          "edgartools": 13107000000.0,
+          "diff": 0.0,
+          "ok": true
+        },
+        {
+          "item": "operating_cash_flow",
+          "ours": 7408000000.0,
+          "edgartools": 7408000000.0,
+          "diff": 0.0,
+          "ok": true
+        }
+      ]
+    },
+    "PG": {
+      "status": "ok",
+      "source": "SEC EDGAR",
+      "currency": "USD",
+      "fiscal_years": [
+        2021,
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ],
+      "period_end": "2026-06-30",
+      "missing": {
+        "FY2021": [
+          "pretax_income"
+        ]
+      },
+      "notes": [
+        "FY2021: missing pretax_income",
+        "cash includes restricted cash"
+      ],
+      "cross_check": [
+        {
+          "item": "revenue",
+          "ours": 87032000000.0,
+          "edgartools": 87032000000.0,
+          "diff": 0.0,
+          "ok": true
+        },
+        {
+          "item": "net_income",
+          "ours": 16046000000.0,
+          "edgartools": 16046000000.0,
+          "diff": 0.0,
+          "ok": true
+        },
+        {
+          "item": "operating_cash_flow",
+          "ours": 19556000000.0,
+          "edgartools": 19556000000.0,
+          "diff": 0.0,
+          "ok": true
+        }
+      ]
+    },
+    "WMT": {
+      "status": "ok",
+      "source": "SEC EDGAR",
+      "currency": "USD",
+      "fiscal_years": [
+        2021,
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ],
+      "period_end": "2026-01-31",
+      "missing": {},
+      "notes": [],
+      "cross_check": [
+        {
+          "item": "revenue",
+          "ours": 713163000000.0,
+          "edgartools": 713163000000.0,
+          "diff": 0.0,
+          "ok": true
+        },
+        {
+          "item": "net_income",
+          "ours": 21893000000.0,
+          "edgartools": 21893000000.0,
+          "diff": 0.0,
+          "ok": true
+        },
+        {
+          "item": "operating_cash_flow",
+          "ours": 41565000000.0,
+          "edgartools": 41565000000.0,
+          "diff": 0.0,
+          "ok": true
+        }
+      ]
+    },
+    "HD": {
+      "status": "ok",
+      "source": "SEC EDGAR",
+      "currency": "USD",
+      "fiscal_years": [
+        2020,
+        2021,
+        2022,
+        2023,
+        2024,
+        2025
+      ],
+      "period_end": "2026-02-01",
+      "missing": {},
+      "notes": [],
+      "cross_check": [
+        {
+          "item": "revenue",
+          "ours": 164683000000.0,
+          "edgartools": 164683000000.0,
+          "diff": 0.0,
+          "ok": true
+        },
+        {
+          "item": "net_income",
+          "ours": 14156000000.0,
+          "edgartools": 14156000000.0,
+          "diff": 0.0,
+          "ok": true
+        },
+        {
+          "item": "operating_cash_flow",
+          "ours": 16325000000.0,
+          "edgartools": 16325000000.0,
+          "diff": 0.0,
+          "ok": true
+        }
+      ]
+    },
+    "JNJ": {
+      "status": "ok",
+      "source": "SEC EDGAR",
+      "currency": "USD",
+      "fiscal_years": [
+        2020,
+        2021,
+        2022,
+        2023,
+        2024,
+        2025
+      ],
+      "period_end": "2025-12-28",
+      "missing": {},
+      "notes": [
+        "operating income approximated by pretax income + interest expense (includes non-operating items)"
+      ],
+      "cross_check": [
+        {
+          "item": "revenue",
+          "ours": 94193000000.0,
+          "edgartools": 94193000000.0,
+          "diff": 0.0,
+          "ok": true
+        },
+        {
+          "item": "net_income",
+          "ours": 26804000000.0,
+          "edgartools": 26804000000.0,
+          "diff": 0.0,
+          "ok": true
+        },
+        {
+          "item": "operating_cash_flow",
+          "ours": 24530000000.0,
+          "edgartools": 24530000000.0,
+          "diff": 0.0,
+          "ok": true
+        }
+      ]
+    },
+    "PFE": {
+      "status": "ok",
+      "source": "SEC EDGAR",
+      "currency": "USD",
+      "fiscal_years": [
+        2020,
+        2021,
+        2022,
+        2023,
+        2024,
+        2025
+      ],
+      "period_end": "2025-12-31",
+      "missing": {},
+      "notes": [
+        "operating income approximated by pretax income + interest expense (includes non-operating items)"
+      ],
+      "cross_check": [
+        {
+          "item": "revenue",
+          "ours": 62579000000.0,
+          "edgartools": 62579000000.0,
+          "diff": 0.0,
+          "ok": true
+        },
+        {
+          "item": "net_income",
+          "ours": 7771000000.0,
+          "edgartools": 7771000000.0,
+          "diff": 0.0,
+          "ok": true
+        },
+        {
+          "item": "operating_cash_flow",
+          "ours": 11704000000.0,
+          "edgartools": 11704000000.0,
+          "diff": 0.0,
+          "ok": true
+        }
+      ]
+    },
+    "UNH": {
+      "status": "ok",
+      "source": "SEC EDGAR",
+      "currency": "USD",
+      "fiscal_years": [
+        2020,
+        2021,
+        2022,
+        2023,
+        2024,
+        2025
+      ],
+      "period_end": "2025-12-31",
+      "missing": {},
+      "notes": [],
+      "cross_check": [
+        {
+          "item": "revenue",
+          "ours": 447567000000.0,
+          "edgartools": 447567000000.0,
+          "diff": 0.0,
+          "ok": true
+        },
+        {
+          "item": "net_income",
+          "ours": 12056000000.0,
+          "edgartools": 12056000000.0,
+          "diff": 0.0,
+          "ok": true
+        },
+        {
+          "item": "operating_cash_flow",
+          "ours": 19697000000.0,
+          "edgartools": 19697000000.0,
+          "diff": 0.0,
+          "ok": true
+        }
+      ]
+    },
+    "XOM": {
+      "status": "ok",
+      "source": "SEC EDGAR",
+      "currency": "USD",
+      "fiscal_years": [
+        2020,
+        2021,
+        2022,
+        2023,
+        2024,
+        2025
+      ],
+      "period_end": "2025-12-31",
+      "missing": {},
+      "notes": [
+        "diluted shares approximated by basic weighted shares",
+        "total debt includes lease obligations (no separate debt figure reported)",
+        "operating income approximated by pretax income + interest expense (includes non-operating items)"
+      ],
+      "cross_check": [
+        {
+          "item": "revenue",
+          "ours": 332238000000.0,
+          "edgartools": 332238000000.0,
+          "diff": 0.0,
+          "ok": true
+        },
+        {
+          "item": "net_income",
+          "ours": 28844000000.0,
+          "edgartools": 28844000000.0,
+          "diff": 0.0,
+          "ok": true
+        },
+        {
+          "item": "operating_cash_flow",
+          "ours": 51970000000.0,
+          "edgartools": 51970000000.0,
+          "diff": 0.0,
+          "ok": true
+        }
+      ]
+    },
+    "CAT": {
+      "status": "ok",
+      "source": "SEC EDGAR",
+      "currency": "USD",
+      "fiscal_years": [
+        2020,
+        2021,
+        2022,
+        2023,
+        2024,
+        2025
+      ],
+      "period_end": "2025-12-31",
+      "missing": {},
+      "notes": [],
+      "cross_check": [
+        {
+          "item": "revenue",
+          "ours": 67589000000.0,
+          "edgartools": 67589000000.0,
+          "diff": 0.0,
+          "ok": true
+        },
+        {
+          "item": "net_income",
+          "ours": 8884000000.0,
+          "edgartools": 8884000000.0,
+          "diff": 0.0,
+          "ok": true
+        },
+        {
+          "item": "operating_cash_flow",
+          "ours": 11739000000.0,
+          "edgartools": 11739000000.0,
+          "diff": 0.0,
+          "ok": true
+        }
+      ]
+    },
+    "GE": {
+      "status": "ok",
+      "source": "SEC EDGAR",
+      "currency": "USD",
+      "fiscal_years": [
+        2020,
+        2021,
+        2022,
+        2023,
+        2024,
+        2025
+      ],
+      "period_end": "2025-12-31",
+      "missing": {},
+      "notes": [
+        "cash includes restricted cash",
+        "total debt includes lease obligations (no separate debt figure reported)",
+        "operating income approximated by pretax income + interest expense (includes non-operating items)"
+      ],
+      "cross_check": [
+        {
+          "item": "revenue",
+          "ours": 45855000000.0,
+          "edgartools": 45855000000.0,
+          "diff": 0.0,
+          "ok": true
+        },
+        {
+          "item": "net_income",
+          "ours": 8704000000.0,
+          "edgartools": 8704000000.0,
+          "diff": 0.0,
+          "ok": true
+        },
+        {
+          "item": "operating_cash_flow",
+          "ours": 8537000000.0,
+          "edgartools": 8537000000.0,
+          "diff": 0.0,
+          "ok": true
+        }
+      ]
+    },
+    "BA": {
+      "status": "ok",
+      "source": "SEC EDGAR",
+      "currency": "USD",
+      "fiscal_years": [
+        2020,
+        2021,
+        2022,
+        2023,
+        2024,
+        2025
+      ],
+      "period_end": "2025-12-31",
+      "missing": {},
+      "notes": [],
+      "cross_check": [
+        {
+          "item": "revenue",
+          "ours": 89463000000.0,
+          "edgartools": 89463000000.0,
+          "diff": 0.0,
+          "ok": true
+        },
+        {
+          "item": "net_income",
+          "ours": 2235000000.0,
+          "edgartools": 2235000000.0,
+          "diff": 0.0,
+          "ok": true
+        },
+        {
+          "item": "operating_cash_flow",
+          "ours": 1065000000.0,
+          "edgartools": 1065000000.0,
+          "diff": 0.0,
+          "ok": true
+        }
+      ]
+    },
+    "NEE": {
+      "status": "ok",
+      "source": "SEC EDGAR",
+      "currency": "USD",
+      "fiscal_years": [
+        2020,
+        2021,
+        2022,
+        2023,
+        2024,
+        2025
+      ],
+      "period_end": "2025-12-31",
+      "missing": {
+        "FY2020": [
+          "capex",
+          "free_cash_flow"
+        ],
+        "FY2021": [
+          "capex",
+          "free_cash_flow"
+        ],
+        "FY2022": [
+          "capex",
+          "free_cash_flow"
+        ],
+        "FY2023": [
+          "capex",
+          "free_cash_flow"
+        ],
+        "FY2024": [
+          "capex",
+          "free_cash_flow"
+        ],
+        "FY2025": [
+          "capex",
+          "free_cash_flow"
+        ]
+      },
+      "notes": [
+        "FY2020: missing capex, free_cash_flow",
+        "FY2021: missing capex, free_cash_flow",
+        "FY2022: missing capex, free_cash_flow",
+        "FY2023: missing capex, free_cash_flow",
+        "FY2024: missing capex, free_cash_flow",
+        "FY2025: missing capex, free_cash_flow"
+      ],
+      "cross_check": [
+        {
+          "item": "revenue",
+          "ours": 27412000000.0,
+          "edgartools": 27412000000.0,
+          "diff": 0.0,
+          "ok": true
+        },
+        {
+          "item": "net_income",
+          "ours": 6835000000.0,
+          "edgartools": 6835000000.0,
+          "diff": 0.0,
+          "ok": true
+        },
+        {
+          "item": "operating_cash_flow",
+          "ours": 12485000000.0,
+          "edgartools": 12485000000.0,
+          "diff": 0.0,
+          "ok": true
+        }
+      ]
+    },
+    "T": {
+      "status": "ok",
+      "source": "SEC EDGAR",
+      "currency": "USD",
+      "fiscal_years": [
+        2020,
+        2021,
+        2022,
+        2023,
+        2024,
+        2025
+      ],
+      "period_end": "2025-12-31",
+      "missing": {},
+      "notes": [],
+      "cross_check": [
+        {
+          "item": "revenue",
+          "ours": 125648000000.0,
+          "edgartools": 125648000000.0,
+          "diff": 0.0,
+          "ok": true
+        },
+        {
+          "item": "net_income",
+          "ours": 21953000000.0,
+          "edgartools": 21953000000.0,
+          "diff": 0.0,
+          "ok": true
+        },
+        {
+          "item": "operating_cash_flow",
+          "ours": 40284000000.0,
+          "edgartools": 40284000000.0,
+          "diff": 0.0,
+          "ok": true
+        }
+      ]
+    },
+    "DIS": {
+      "status": "ok",
+      "source": "SEC EDGAR",
+      "currency": "USD",
+      "fiscal_years": [
+        2021,
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ],
+      "period_end": "2026-10-03",
+      "missing": {},
+      "notes": [],
+      "cross_check": [
+        {
+          "item": "revenue",
+          "ours": 102344000000.0,
+          "edgartools": 102344000000.0,
+          "diff": 0.0,
+          "ok": true
+        },
+        {
+          "item": "net_income",
+          "ours": 9899000000.0,
+          "edgartools": 9899000000.0,
+          "diff": 0.0,
+          "ok": true
+        },
+        {
+          "item": "operating_cash_flow",
+          "ours": 19270000000.0,
+          "edgartools": 19270000000.0,
+          "diff": 0.0,
+          "ok": true
+        }
+      ]
+    },
+    "INTC": {
+      "status": "ok",
+      "source": "SEC EDGAR",
+      "currency": "USD",
+      "fiscal_years": [
+        2020,
+        2021,
+        2022,
+        2023,
+        2024,
+        2025
+      ],
+      "period_end": "2025-12-27",
+      "missing": {},
+      "notes": [
+        "cash includes restricted cash"
+      ],
+      "cross_check": [
+        {
+          "item": "revenue",
+          "ours": 52853000000.0,
+          "edgartools": 52853000000.0,
+          "diff": 0.0,
+          "ok": true
+        },
+        {
+          "item": "net_income",
+          "ours": -267000000.0,
+          "edgartools": -267000000.0,
+          "diff": 0.0,
+          "ok": true
+        },
+        {
+          "item": "operating_cash_flow",
+          "ours": 9697000000.0,
+          "edgartools": 9697000000.0,
+          "diff": 0.0,
+          "ok": true
+        }
+      ]
+    },
+    "JPM": {
+      "status": "ok",
+      "source": "SEC EDGAR",
+      "currency": "USD",
+      "fiscal_years": [
+        2020,
+        2021,
+        2022,
+        2023,
+        2024,
+        2025
+      ],
+      "period_end": "2025-12-31",
+      "missing": {
+        "FY2020": [
+          "capex",
+          "free_cash_flow"
+        ],
+        "FY2021": [
+          "capex",
+          "free_cash_flow"
+        ],
+        "FY2022": [
+          "capex",
+          "free_cash_flow"
+        ],
+        "FY2023": [
+          "capex",
+          "free_cash_flow"
+        ],
+        "FY2024": [
+          "capex",
+          "free_cash_flow"
+        ],
+        "FY2025": [
+          "capex",
+          "free_cash_flow"
+        ]
+      },
+      "notes": [
+        "FY2020: missing capex, free_cash_flow",
+        "FY2021: missing capex, free_cash_flow",
+        "FY2022: missing capex, free_cash_flow",
+        "FY2023: missing capex, free_cash_flow",
+        "FY2024: missing capex, free_cash_flow",
+        "FY2025: missing capex, free_cash_flow",
+        "cash includes restricted cash",
+        "total debt includes lease obligations (no separate debt figure reported)",
+        "operating income approximated by pretax income + interest expense (includes non-operating items)"
+      ],
+      "cross_check": [
+        {
+          "item": "revenue",
+          "ours": 182447000000.0,
+          "edgartools": 182447000000.0,
+          "diff": 0.0,
+          "ok": true
+        },
+        {
+          "item": "net_income",
+          "ours": 57048000000.0,
+          "edgartools": 57048000000.0,
+          "diff": 0.0,
+          "ok": true
+        },
+        {
+          "item": "operating_cash_flow",
+          "ours": -147782000000.0,
+          "edgartools": -147782000000.0,
+          "diff": 0.0,
+          "ok": true
+        }
+      ]
+    },
+    "MC.PA": {
+      "status": "ok",
+      "source": "yfinance",
+      "currency": "EUR",
+      "fiscal_years": [
+        2022,
+        2023,
+        2024,
+        2025
+      ],
+      "period_end": "2025-12-31",
+      "missing": {},
+      "notes": [
+        "diluted shares approximated by period-end ordinary shares",
+        "diluted EPS computed as net income / diluted shares"
+      ]
+    },
+    "SAP.DE": {
+      "status": "ok",
+      "source": "yfinance",
+      "currency": "EUR",
+      "fiscal_years": [
+        2022,
+        2023,
+        2024,
+        2025
+      ],
+      "period_end": "2025-12-31",
+      "missing": {},
+      "notes": [
+        "diluted shares approximated by period-end ordinary shares",
+        "diluted EPS computed as net income / diluted shares"
+      ]
+    },
+    "AIR.PA": {
+      "status": "ok",
+      "source": "yfinance",
+      "currency": "EUR",
+      "fiscal_years": [
+        2022,
+        2023,
+        2024,
+        2025
+      ],
+      "period_end": "2025-12-31",
+      "missing": {},
+      "notes": [
+        "diluted shares approximated by period-end ordinary shares",
+        "diluted EPS computed as net income / diluted shares"
+      ]
+    },
+    "ASML.AS": {
+      "status": "ok",
+      "source": "yfinance",
+      "currency": "EUR",
+      "fiscal_years": [
+        2022,
+        2023,
+        2024,
+        2025
+      ],
+      "period_end": "2025-12-31",
+      "missing": {},
+      "notes": [
+        "diluted shares approximated by period-end ordinary shares",
+        "diluted EPS computed as net income / diluted shares"
+      ]
+    },
+    "SIE.DE": {
+      "status": "ok",
+      "source": "yfinance",
+      "currency": "EUR",
+      "fiscal_years": [
+        2023,
+        2024,
+        2025,
+        2026
+      ],
+      "period_end": "2026-09-30",
+      "missing": {},
+      "notes": [
+        "diluted shares approximated by period-end ordinary shares",
+        "diluted EPS computed as net income / diluted shares",
+        "total debt includes lease obligations (no separate debt figure reported)"
+      ]
+    },
+    "TTE.PA": {
+      "status": "ok",
+      "source": "yfinance",
+      "currency": "USD",
+      "fiscal_years": [
+        2022,
+        2023,
+        2024,
+        2025
+      ],
+      "period_end": "2025-12-31",
+      "missing": {},
+      "notes": [
+        "diluted shares approximated by period-end ordinary shares",
+        "diluted EPS computed as net income / diluted shares"
+      ]
+    },
+    "NESN.SW": {
+      "status": "ok",
+      "source": "yfinance",
+      "currency": "CHF",
+      "fiscal_years": [
+        2022,
+        2023,
+        2024,
+        2025
+      ],
+      "period_end": "2025-12-31",
+      "missing": {},
+      "notes": [
+        "diluted shares approximated by period-end ordinary shares",
+        "total debt includes lease obligations (no separate debt figure reported)",
+        "diluted EPS computed as net income / diluted shares"
+      ]
+    },
+    "ULVR.L": {
+      "status": "ok",
+      "source": "yfinance",
+      "currency": "EUR",
+      "fiscal_years": [
+        2022,
+        2023,
+        2024,
+        2025
+      ],
+      "period_end": "2025-12-31",
+      "missing": {},
+      "notes": [
+        "diluted shares approximated by period-end ordinary shares",
+        "diluted EPS computed as net income / diluted shares"
+      ]
+    },
+    "NOVO-B.CO": {
+      "status": "ok",
+      "source": "yfinance",
+      "currency": "DKK",
+      "fiscal_years": [
+        2022,
+        2023,
+        2024,
+        2025
+      ],
+      "period_end": "2025-12-31",
+      "missing": {},
+      "notes": [
+        "diluted shares approximated by period-end ordinary shares",
+        "diluted EPS computed as net income / diluted shares"
+      ]
+    }
+  }
+}

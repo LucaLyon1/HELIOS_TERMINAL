@@ -1,6 +1,25 @@
 import { contextBridge, type IpcRendererEvent, ipcRenderer } from 'electron'
 
+import {
+  ANALYST_IPC,
+  type AnalystEvent,
+  type AnalystRequest,
+  type RouterStatus,
+} from 'shared/analyst'
 import { BACKEND_IPC, type BackendStatus } from 'shared/backend'
+import {
+  WORKSPACE_IPC,
+  type WorkspaceListItem,
+  type WorkspaceSnapshot,
+} from 'shared/workspaces'
+
+function subscribe<T>(channel: string, callback: (payload: T) => void) {
+  const listener = (_: IpcRendererEvent, payload: T) => callback(payload)
+  ipcRenderer.on(channel, listener)
+  return () => {
+    ipcRenderer.removeListener(channel, listener)
+  }
+}
 
 declare global {
   interface Window {
@@ -25,6 +44,23 @@ const API = {
   },
 
   restartBackend: (): Promise<void> => ipcRenderer.invoke(BACKEND_IPC.restart),
+
+  /** Start an analyst turn; progress arrives through onAnalystEvent. */
+  sendAnalyst: (req: AnalystRequest): Promise<void> =>
+    ipcRenderer.invoke(ANALYST_IPC.send, req),
+  onAnalystEvent: (callback: (event: AnalystEvent) => void) =>
+    subscribe(ANALYST_IPC.event, callback),
+  getRouterStatus: (): Promise<RouterStatus> =>
+    ipcRenderer.invoke(ANALYST_IPC.getRouterStatus),
+  onRouterStatus: (callback: (status: RouterStatus) => void) =>
+    subscribe(ANALYST_IPC.routerStatus, callback),
+
+  saveWorkspace: (snap: WorkspaceSnapshot): Promise<void> =>
+    ipcRenderer.invoke(WORKSPACE_IPC.save, snap),
+  listWorkspaces: (): Promise<WorkspaceListItem[]> =>
+    ipcRenderer.invoke(WORKSPACE_IPC.list),
+  loadWorkspace: (name: string): Promise<WorkspaceSnapshot | null> =>
+    ipcRenderer.invoke(WORKSPACE_IPC.load, name),
 }
 
 contextBridge.exposeInMainWorld('terminal', API)

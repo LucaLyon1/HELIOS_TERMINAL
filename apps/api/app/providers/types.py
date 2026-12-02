@@ -10,7 +10,7 @@ class ProviderError(Exception):
 
 @dataclass(frozen=True)
 class FetchResult:
-    provider: str  # provenance display name: "DBnomics", "FRED", "yfinance"
+    provider: str  # provenance display name: "DBnomics", "ECB", "Eurostat", "FRED", "yfinance"
     series_id: str  # exact id that answered, e.g. "FRED/DGS10" or "DGS10"
     data: pd.Series  # float values, tz-naive ascending DatetimeIndex, no NaN
 

@@ -6,18 +6,22 @@ import dbnomics
 import httpx
 import pandas as pd
 import requests
-from tenacity import RetryError
+from tenacity import RetryError, stop_after_attempt
 
 from app.providers.types import FetchResult, ProviderError, clean
 
 API_URL = dbnomics.default_api_base_url
-REQUEST_TIMEOUT_S = 15
+REQUEST_TIMEOUT_S = 10
 PROBE_TIMEOUT_S = 5
 PROBE_EVERY_S = 300  # re-check reachability at most every 5 minutes
 CIRCUIT_OPEN_S = 300  # after a connection failure, skip DBnomics for 5 minutes
 
 _down_until = 0.0
 _probed_at = float("-inf")
+
+# The client retries every request 3x with random exponential waits (~50 s against a
+# hanging host). Outages are handled by the circuit breaker below, so attempt once.
+dbnomics._fetch_response.retry.stop = stop_after_attempt(1)
 
 
 def is_down() -> bool:

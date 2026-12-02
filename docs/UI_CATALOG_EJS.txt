@@ -91,3 +91,17 @@ export interface LayoutDecisionOutput {
   routerBackend: "local-laya" | "hosted-jev" | "llm-fallback";
   confidence?: number;
 }
+
+## Workspace Tabs & Contextual Drill-Down ("Expand on This")
+
+1. **Zone C Multi-Tab Bar:**
+   - Default tab: `Overview` (holds pinned anchors + general canvas).
+   - Deep-dives open as closeable tabs (`Deep Dive: <Topic> ✕`) so expanding a metric never destroys the main workspace.
+2. **Card Header Controls (All 4):**
+   - `📌 Pin` — Lock widget in current tab.
+   - `⤢ Focus` — Instant full-width view showing full chart + Python percentile/z-score stats + raw data table + provenance (0 LLM tokens).
+   - `🔍 Ask / Expand` — Attaches `{ widgetId, artifactId, title }` as an active context chip in Fixed Zone B's Chat Rail (or triggers an immediate `"Expand on this"` turn).
+   - `✕ Close` — Remove unpinned widget.
+3. **Orchestrator & IPC Context Contract:**
+   - Chat requests include `focusedContext?: { tabId: string; widgetId?: string; artifactId?: string; title?: string }`.
+   - When `focusedContext` is present (or the active tab is a topic Deep-Dive tab), `orchestrator.ts` instructs System 2 to inspect `GET /api/artifacts/{artifactId}/details` and run deeper Python decomposition/comparison tools, rendering results into a **new Deep-Dive Tab** (unless the user already sits inside a Deep-Dive tab, in which case it patches that tab).

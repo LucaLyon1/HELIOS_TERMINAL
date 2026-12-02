@@ -1,7 +1,7 @@
 import pandas as pd
 import pytest
 
-from app.providers import dbnomics, fred
+from app.providers import dbnomics, fred, sdmx
 from app.providers.types import FetchResult, ProviderError, clean
 
 
@@ -100,3 +100,66 @@ def test_dbnomics_wrapped_connection_error_trips_circuit(monkeypatch):
     with pytest.raises(ProviderError, match="ConnectionError"):
         dbnomics.fetch("ECB/X")
     assert dbnomics.is_down()
+
+
+class _Res:
+    def __init__(self, text, status=200):
+        self.text, self.status_code = text, status
+
+    def raise_for_status(self):
+        if self.status_code >= 400:
+            req = sdmx.httpx.Request("GET", "http://x")
+            raise sdmx.httpx.HTTPStatusError("404", request=req, response=sdmx.httpx.Response(404))
+
+
+def test_sdmx_ecb_parses_monthly_and_daily_periods(monkeypatch):
+    seen = {}
+
+    def get(url, params, timeout):
+        seen["url"] = url
+        return _Res("KEY,TIME_PERIOD,OBS_VALUE\nX,2026-10,2.1\nX,2026-11,NaN\nX,2026-09,1.9\n")
+
+    monkeypatch.setattr(sdmx.httpx, "get", get)
+    res = sdmx.fetch_ecb("HICP/M.U2.N.000000.4D0.ANR")
+    assert seen["url"].endswith("/service/data/HICP/M.U2.N.000000.4D0.ANR")
+    assert (res.provider, res.series_id) == ("ECB", "HICP/M.U2.N.000000.4D0.ANR")
+    assert list(res.data.index.strftime("%Y-%m-%d")) == ["2026-09-01", "2026-10-01"]
+    assert res.data.tolist() == [1.9, 2.1]
+
+
+def test_sdmx_eurostat_parses_quarters_to_period_start(monkeypatch):
+    csv = "DATAFLOW,geo,TIME_PERIOD,OBS_VALUE\nD,EA20,2026-Q2,0.6\nD,EA20,2026-Q3,0.4\n"
+    monkeypatch.setattr(sdmx.httpx, "get", lambda url, params, timeout: _Res(csv))
+    res = sdmx.fetch_eurostat("namq_10_gdp/Q.CLV_PCH_PRE.SCA.B1GQ.EA20")
+    assert res.provider == "Eurostat"
+    assert list(res.data.index.strftime("%Y-%m-%d")) == ["2026-04-01", "2026-07-01"]
+
+
+def test_sdmx_http_error_and_bad_payload_raise_provider_error(monkeypatch):
+    monkeypatch.setattr(sdmx.httpx, "get", lambda url, params, timeout: _Res("", 404))
+    with pytest.raises(ProviderError, match="Eurostat"):
+        sdmx.fetch_eurostat("x/y")
+    monkeypatch.setattr(sdmx.httpx, "get", lambda url, params, timeout: _Res("<xml>fault</xml>\n"))
+    with pytest.raises(ProviderError, match="unexpected CSV columns"):
+        sdmx.fetch_ecb("x/y")
+
+
+def test_sdmx_retries_once_on_503(monkeypatch):
+    answers = [_Res("", 503), _Res("KEY,TIME_PERIOD,OBS_VALUE\nX,2026-11-30,3.3\n")]
+    calls = []
+
+    def get(url, params, timeout):
+        calls.append(url)
+        return answers.pop(0)
+
+    monkeypatch.setattr(sdmx.httpx, "get", get)
+    monkeypatch.setattr(sdmx.time, "sleep", lambda s: None)
+    assert sdmx.fetch_ecb("YC/B.U2.EUR.4F.G_N_A.SV_C_YM.SR_10Y").data.iloc[-1] == 3.3
+    assert len(calls) == 2
+
+
+def test_sdmx_gives_up_after_second_503(monkeypatch):
+    monkeypatch.setattr(sdmx.httpx, "get", lambda url, params, timeout: _Res("", 503))
+    monkeypatch.setattr(sdmx.time, "sleep", lambda s: None)
+    with pytest.raises(ProviderError, match="ECB"):
+        sdmx.fetch_ecb("YC/x")

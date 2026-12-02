@@ -1,0 +1,57 @@
+# Motion & Jarvis HUD Specification (`docs/MOTION_SPEC.md`)
+
+> **Aesthetic:** Precision Telemetry HUD ("Jarvis × Bloomberg Terminal") — dark-slate glass, razor-thin cyan/emerald accent hairlines, crisp mechanical timing, zero sluggish bounce.
+
+---
+
+## 1. Tech & Hard Performance Rules
+1. **Use CSS First, `motion/react` Second:**
+   - Install `motion` (`npm install motion`) and import strictly from **`"motion/react"`** (never the legacy `"framer-motion"` package name).
+   - Use Tailwind CSS v4 transitions/keyframes for hover states, border glows, pulse dots, and scan sweeps.
+   - Use `motion/react` (`AnimatePresence`, `LayoutGroup`, `motion.div`, `MotionConfig`) strictly for **mount/exit presence**, **staggered canvas materialization**, and **slot reordering**.
+2. **Compositor-Only Properties (120fps Target):**
+   - Animate ONLY `transform` (`translate`, `scale`), `opacity`, and `clip-path`.
+   - NEVER animate `width`, `height`, `top`, `left`, `margin`, or continuous `box-shadow` blur radii.
+3. **Protect TradingView `<canvas>` Charts:**
+   - NEVER put `motion` `layout` scale transforms directly on a `lightweight-charts` container (FLIP scaling warps `<canvas>` pixels and triggers `ResizeObserver` storms).
+   - Animate the **outer card shell** (`opacity` + `translateY(10px)` + `clip-path` reveal on mount), and render the chart inside a layout-stable inner wrapper (`layout="position"` on siblings only if needed, never scaling the chart box).
+4. **Speed & Discipline:**
+   - All UI reveals must feel **instant and tactical**: `160ms–260ms` with crisp deceleration `[0.16, 1, 0.3, 1]`. Never use slow `>400ms` transitions or floaty cartoon bounces.
+5. **Accessibility & Power-User Override:**
+   - Wrap the app root in `<MotionConfig reducedMotion="user">`.
+   - Support a 3-way Motion setting in Electron (`"hud"` | `"minimal"` | `"off"`).
+
+---
+
+## 2. Five Signature "Jarvis" Signature Moments (Implement Only These)
+
+### A. Sidecar Boot & Telemetry Lock (Fixed Zone A — Pulse Bar)
+- On `/health` connection, the Python status badge runs a crisp 1-time telemetry lock pulse (`Connecting` → `Locked :8000`) and Pulse Bar KPIs stagger in left-to-right (`35ms` stagger, `opacity: 0 → 1`, `y: -6px → 0`).
+- Live price/yield ticks flash a `450ms` subtle emerald/rose background highlight (`tabular-nums`) when values update.
+
+### B. "Thinking & Routing" HUD Conduit (Fixed Zone B — Analyst Rail)
+- While `orchestrator.ts` (System 2) and `decisionRouter.ts` (System 1) run, display an animated **telemetry pipeline bar** showing real IPC progress events:
+  `[Query] ──▶ [Python Quant / DBnomics] ──▶ [System 1 Layout] ──▶ [Streaming UI]`
+- Use an SVG/CSS hairline beam sweep along the active stage—no generic spinning circles.
+
+### C. Holographic Card Materialization (`@json-render/react` Canvas)
+- Wrap Dynamic Zone C's `CanvasGrid` in `<LayoutGroup>` and `<AnimatePresence mode="popLayout">`.
+- Each catalog card (`KpiStatCard`, `TimeSeriesChartCard`, `YieldCurveCard`, `DataTableCard`, `AnalystNoteCard`) mounts inside a shared `<HudCardFrame>`:
+  - Enters with `initial={{ opacity: 0, y: 12, scale: 0.985 }}` → `animate={{ opacity: 1, y: 0, scale: 1 }}` (`duration: 0.22`).
+  - Plays a subtle **280ms corner-bracket reticle flash** (CSS pseudo-elements at the 4 corners fading from cyan-400/60 to slate-700/40) + a single top-edge laser scan hairline on mount.
+  - Exits smoothly (`opacity: 0, scale: 0.97, duration: 0.14`) when closed or swapped by System 1.
+- Stagger simultaneous new cards by `45ms` (`index * 0.045`, capped at `220ms`) so streamed `json-render` patches cascade cleanly into place.
+
+### D. Spatial Pin Lock (`📌 Pin`)
+- Toggling `📌 Pin` triggers a crisp corner-lock animation (1px cyan/amber border glow pulse for `350ms` + lock icon snap).
+- Pinned cards remain visually anchored (`data-pinned="true"`) while unpinned cards rearrange around them.
+
+### E. Voice Amplitude Ring *(Only if `docs/VOICE_CONTROL.md` is enabled)*
+- While Push-to-Talk is held, the mic button renders a concentric SVG HUD ring driven by a `requestAnimationFrame` WebAudio `AnalyserNode` (pure CSS `transform: scale()` via ref—zero React state re-renders per frame).
+
+---
+
+## 3. Agent Pitfalls to Avoid
+- Do NOT put `<AnimatePresence>` *inside* `{condition && <Card />}` — keep `<AnimatePresence>` mounted *outside* the conditional/mapped array with stable `key={elementKey}`.
+- Do NOT use React `useState` for 60fps audio/hover animations — use CSS transforms or `useMotionValue`.
+- Do NOT add continuous distracting idle animations (no pulsing neon text, no spinning 3D globes) that hurt chart readability.

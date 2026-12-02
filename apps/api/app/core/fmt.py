@@ -55,6 +55,28 @@ def compact(x: float, prefix: str = "") -> str:
     return f"{MINUS if x < 0 else ''}{prefix}{abs(x):.1f}"
 
 
+CURRENCY_SYMBOLS = {"USD": "$", "EUR": "€", "GBP": "£", "JPY": "¥"}
+
+
+def _symbol(currency: str) -> str:
+    return CURRENCY_SYMBOLS.get(currency, f"{currency} ")
+
+
+def money(x: float, currency: str) -> str:
+    """Company amounts: '$245.1B', '€34.2B', '−$1.2B', 'CHF 3.4B'."""
+    return compact(x, _symbol(currency))
+
+
+def price(x: float, currency: str) -> str:
+    """Per-share amounts: '$13.60', '€398.40'."""
+    return f"{MINUS if x < 0 else ''}{_symbol(currency)}{abs(x):,.2f}"
+
+
+def multiple(x: float) -> str:
+    """Ratios such as leverage or coverage: '1.2×', '−0.4×'."""
+    return f"{_unsigned(x, 1)}×"
+
+
 def zscore(x: float) -> str:
     return f"{_signed(x, 2)}σ"
 

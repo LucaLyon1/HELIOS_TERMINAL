@@ -141,6 +141,52 @@
   --text-hero: 32px;
   --text-hero--line-height: 36px;
 
+  /* Elevation: only popovers/tooltips get a shadow (DESIGN §2.4) */
+  --shadow-popover: 0 8px 24px rgba(0, 0, 0, 0.5);
+
+  /* Motion: DESIGN §11 */
+  --ease-terminal: cubic-bezier(0.2, 0, 0, 1);
+  --animate-scan: scan 1.4s linear infinite;
+  --animate-flash: flash 600ms var(--ease-terminal);
+  --animate-card-in: card-in 220ms var(--ease-terminal) both;
+  --animate-breathe: breathe 1.6s ease-in-out infinite;
+
+  @keyframes scan {
+    from {
+      top: 0;
+    }
+    to {
+      top: 100%;
+    }
+  }
+  @keyframes flash {
+    from {
+      background-color: var(--flash-color, transparent);
+    }
+    to {
+      background-color: transparent;
+    }
+  }
+  @keyframes card-in {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  @keyframes breathe {
+    0%,
+    100% {
+      opacity: 0.45;
+    }
+    50% {
+      opacity: 1;
+    }
+  }
+
   --radius-sm: 2px;
   --radius-md: 4px;
   --radius-lg: 6px;
@@ -174,4 +220,24 @@
 
 @utility app-no-drag {
   -webkit-app-region: no-drag;
+}
+
+/* Live value flash colours (20% sentiment, DESIGN §4) */
+.flash-positive {
+  --flash-color: color-mix(in srgb, var(--positive) 20%, transparent);
+}
+.flash-negative {
+  --flash-color: color-mix(in srgb, var(--negative) 20%, transparent);
+}
+.flash-neutral {
+  --flash-color: color-mix(in srgb, var(--text-hi) 12%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flash-positive {
+    --flash-color: color-mix(in srgb, var(--positive) 10%, transparent);
+  }
+  .flash-negative {
+    --flash-color: color-mix(in srgb, var(--negative) 10%, transparent);
+  }
 }

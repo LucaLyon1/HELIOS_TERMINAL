@@ -1,6 +1,7 @@
 from typing import Literal
 
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi_mcp import FastApiMCP
 from pydantic import BaseModel
@@ -9,11 +10,24 @@ import app.core.config  # noqa: F401  (loads <repo>/.env before anything reads o
 from app.core import artifacts
 from app.core.cache import SeriesUnavailable, UnknownSeries
 from app.core.db import DuckDBCheck, check_duckdb
+from app.modules.equity.dcf import DCFError
+from app.modules.equity.router import router as equity_router
+from app.modules.equity.store import FundamentalsUnavailable, UnknownTicker
 from app.modules.macro.calc import TransformError
 from app.modules.macro.router import router as macro_router
 
 app = FastAPI(title="Research Terminal API", version="0.1.0")
 app.include_router(macro_router)
+app.include_router(equity_router)
+
+# The Electron renderer fetches artifact arrays directly (SPEC §2). Origins: the
+# electron-vite dev server, and file:// pages in built apps (sent as "null").
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:4927", "null", "file://"],
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type"],
+)
 
 
 class HealthResponse(BaseModel):
@@ -59,6 +73,23 @@ def _unavailable(_: Request, exc: SeriesUnavailable) -> JSONResponse:
     return JSONResponse(status_code=503, content={"detail": f"data source unavailable: {exc}"})
 
 
+@app.exception_handler(UnknownTicker)
+def _unknown_ticker(_: Request, exc: UnknownTicker) -> JSONResponse:
+    return JSONResponse(status_code=404, content={"detail": str(exc)})
+
+
+@app.exception_handler(DCFError)
+def _dcf_rule(_: Request, exc: DCFError) -> JSONResponse:
+    return JSONResponse(status_code=422, content={"detail": str(exc)})
+
+
+@app.exception_handler(FundamentalsUnavailable)
+def _fundamentals_unavailable(_: Request, exc: FundamentalsUnavailable) -> JSONResponse:
+    return JSONResponse(status_code=503, content={"detail": f"company data source unavailable: {exc}"})
+
+
 # Mount after all routes are declared so every route is exposed as an MCP tool,
-# except those returning raw arrays (Prepared Data Handle rule: arrays never reach an LLM).
-FastApiMCP(app, exclude_operations=["get_artifact", "macro_pulse"]).mount_http()
+# except those returning raw arrays (Prepared Data Handle rule: arrays never reach an LLM)
+# and the DCF slider recompute (renderer only).
+MCP_EXCLUDED = ["get_artifact", "macro_pulse", "equity_dcf_recompute"]
+FastApiMCP(app, exclude_operations=MCP_EXCLUDED).mount_http()

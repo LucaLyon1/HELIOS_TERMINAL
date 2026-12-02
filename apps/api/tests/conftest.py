@@ -43,7 +43,8 @@ def fake_providers(data_dir, monkeypatch):
         state["calls"].append(series_id)
         if provider in state["down"] or series_id in state["down"]:
             raise ProviderError(f"{provider} {series_id}: simulated outage")
-        name = {"dbnomics": "DBnomics", "fred": "FRED", "yfinance": "yfinance"}[provider]
+        name = {"dbnomics": "DBnomics", "ecb": "ECB", "eurostat": "Eurostat", "fred": "FRED",
+                "yfinance": "yfinance"}[provider]
         return FetchResult(name, series_id, synthetic(series_id))
 
     monkeypatch.setattr(providers, "fetch", fake_fetch)

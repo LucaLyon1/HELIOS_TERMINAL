@@ -5,6 +5,7 @@ requires-python = ">=3.12"
 dependencies = [
     "dbnomics>=1.2.7",
     "duckdb>=2.0.1",
+    "edgartools>=6.5",
     "fastapi>=0.165.0",
     "fastapi-mcp>=0.4.0",
     # fastapi-mcp 0.4.0 targets the mcp 1.x Server API; mcp 2.x breaks it.
